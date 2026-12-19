@@ -51,6 +51,7 @@ struct WordEditorView: View {
         Section {
             TextField(L10n.t("editor.topicPlaceholder"), text: $topic)
                 .textInputAutocapitalization(.sentences)
+                .brandRowBackground()
             if !library.topics.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -65,6 +66,7 @@ struct WordEditorView: View {
                     }
                     .padding(.vertical, 2)
                 }
+                .brandRowBackground()
             }
         } header: {
             Text(L10n.t("editor.topicHeader"))
@@ -79,10 +81,13 @@ struct WordEditorView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .font(.system(.body, design: .rounded).weight(.semibold))
+                .brandRowBackground()
             TextField(L10n.t("editor.definitionPlaceholder"), text: $definition, axis: .vertical)
                 .lineLimit(2...4)
                 .textInputAutocapitalization(.sentences)
+                .brandRowBackground()
             TextField(L10n.t("editor.translationPlaceholder"), text: $translation)
+                .brandRowBackground()
         } header: {
             Text(L10n.t("editor.wordHeader"))
         } footer: {
@@ -95,8 +100,10 @@ struct WordEditorView: View {
             TextField(L10n.t("editor.examplePlaceholder"), text: $example, axis: .vertical)
                 .lineLimit(1...3)
                 .textInputAutocapitalization(.sentences)
+                .brandRowBackground()
             TextField(L10n.t("editor.exampleTranslationPlaceholder"), text: $exampleTranslation, axis: .vertical)
                 .lineLimit(1...3)
+                .brandRowBackground()
         }
     }
 

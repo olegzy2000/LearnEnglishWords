@@ -29,6 +29,7 @@ struct ImportView: View {
                 if isImporting {
                     Section {
                         ProgressView(L10n.t("import.reading"))
+                            .brandRowBackground()
                     }
                 }
 
@@ -69,10 +70,12 @@ struct ImportView: View {
             } label: {
                 Label(L10n.t("import.chooseFile"), systemImage: "folder")
             }
+            .brandRowBackground()
             if let templateURL {
                 ShareLink(item: templateURL) {
                     Label(L10n.t("import.sendTemplate"), systemImage: "square.and.arrow.up")
                 }
+                .brandRowBackground()
             }
         }
     }
@@ -80,17 +83,22 @@ struct ImportView: View {
     private func resultSection(_ parsed: ParsedImport) -> some View {
         Section {
             LabeledContent(L10n.t("import.file"), value: fileName)
+                .brandRowBackground()
             LabeledContent(L10n.t("import.wordsToImport"), value: "\(parsed.rows.count)")
+                .brandRowBackground()
             if !parsed.skippedLines.isEmpty {
                 LabeledContent(L10n.t("import.skippedRows"), value: "\(parsed.skippedLines.count)")
+                    .brandRowBackground()
             }
             Toggle(L10n.t("import.updateExisting"), isOn: $updateExisting)
+                .brandRowBackground()
             Button {
                 performImport(parsed)
             } label: {
                 Label(L10n.f("import.importButton", parsed.rows.count), systemImage: "arrow.down.doc")
                     .font(.headline)
             }
+            .brandRowBackground()
         } header: {
             Text(L10n.t("import.resultHeader"))
         }
@@ -107,22 +115,24 @@ struct ImportView: View {
                         if !row.definition.isEmpty {
                             Text(row.definition)
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.textSecondary)
                                 .lineLimit(2)
                         }
                         if !row.translation.isEmpty {
                             Text(row.translation)
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.textSecondary)
                         }
                         Text(row.topic)
                             .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(Theme.textTertiary)
                     }
+                    .brandRowBackground()
                 }
                 if parsed.rows.count > 50 {
                     Text(L10n.f("import.more", parsed.rows.count - 50))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
+                        .brandRowBackground()
                 }
             }
         }

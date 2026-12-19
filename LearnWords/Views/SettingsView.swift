@@ -12,6 +12,7 @@ struct SettingsView: View {
                         Label(L10n.t("settings.appGroupWarning"), systemImage: "exclamationmark.triangle")
                             .foregroundStyle(Theme.warning)
                             .font(.footnote)
+                            .brandRowBackground()
                     }
                 }
 
@@ -23,8 +24,11 @@ struct SettingsView: View {
                             Text(L10n.intervalTitle(option.minutes)).tag(option.seconds)
                         }
                     }
+                    .brandRowBackground()
                     Toggle(L10n.t("settings.shuffle"), isOn: shuffleBinding)
+                        .brandRowBackground()
                     Toggle(L10n.t("settings.showTranslation"), isOn: showTranslationBinding)
+                        .brandRowBackground()
                 } header: {
                     Text(L10n.t("settings.rotationHeader"))
                 } footer: {
@@ -34,15 +38,18 @@ struct SettingsView: View {
                 Section {
                     if library.topics.isEmpty {
                         Text(L10n.t("settings.addWordsFirst"))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
+                            .brandRowBackground()
                     } else {
                         ForEach(library.topics, id: \.self) { topic in
                             Toggle(topic, isOn: topicBinding(topic))
+                                .brandRowBackground()
                         }
                         Button(L10n.t("settings.enableAll")) {
                             library.enableAllTopics()
                         }
                         .disabled(library.settings.enabledTopics == nil)
+                        .brandRowBackground()
                     }
                 } header: {
                     Text(L10n.t("settings.topicsHeader"))
@@ -53,6 +60,7 @@ struct SettingsView: View {
                 Section(L10n.t("settings.previewHeader")) {
                     WordPreviewCard(words: library.activeWords, settings: library.settings)
                         .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
+                        .brandRowBackground()
                 }
 
                 Section {
@@ -61,6 +69,7 @@ struct SettingsView: View {
                     } label: {
                         Label(L10n.t("settings.refreshWidget"), systemImage: "arrow.clockwise")
                     }
+                    .brandRowBackground()
                 } footer: {
                     Text(L10n.t("settings.refreshFooter"))
                 }
@@ -80,6 +89,7 @@ struct SettingsView: View {
                 Text("Русский").tag("ru")
             }
             .pickerStyle(.segmented)
+            .brandRowBackground()
         } header: {
             Text(L10n.t("settings.languageHeader"))
         } footer: {

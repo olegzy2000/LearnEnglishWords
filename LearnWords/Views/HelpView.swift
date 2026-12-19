@@ -7,6 +7,7 @@ struct HelpView: View {
                 Section {
                     ForEach(Array(widgetSteps.enumerated()), id: \.offset) { pair in
                         HelpStep(number: pair.offset + 1, text: pair.element)
+                            .brandRowBackground()
                     }
                 } header: {
                     Text(L10n.t("help.widgetHeader"))
@@ -21,9 +22,11 @@ struct HelpView: View {
                 Section {
                     Text(L10n.t("help.import1"))
                         .font(.footnote)
+                        .brandRowBackground()
                     Text(L10n.t("help.import2"))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
+                        .brandRowBackground()
                 } header: {
                     Text(L10n.t("help.importHeader"))
                 }
@@ -37,9 +40,11 @@ struct HelpView: View {
                 Section {
                     Text(L10n.t("help.install1"))
                         .font(.footnote)
+                        .brandRowBackground()
                     Text(L10n.t("help.install2"))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
+                        .brandRowBackground()
                 } header: {
                     Text(L10n.t("help.installHeader"))
                 }
@@ -47,7 +52,8 @@ struct HelpView: View {
                 Section {
                     Text(L10n.t("help.expiry"))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
+                        .brandRowBackground()
                 } header: {
                     Text(L10n.t("help.expiryHeader"))
                 }
@@ -65,6 +71,7 @@ struct HelpView: View {
         Section {
             ForEach(keys, id: \.self) { key in
                 Text(L10n.t(key))
+                    .brandRowBackground()
             }
         } header: {
             Text(L10n.t(header))

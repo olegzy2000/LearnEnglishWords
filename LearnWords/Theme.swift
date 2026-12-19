@@ -133,12 +133,19 @@ extension View {
         self.background(Theme.background.ignoresSafeArea())
     }
 
-    /// Стилизованный фон для Form/List: тёмно-зелёный экран и строки-карточки
-    /// более светлого зелёного оттенка вместо системного серого.
+    /// Стилизованный фон для Form/List: скрывает системный серый фон
+    /// и подкладывает тёмно-зелёный экран. Фон самих строк задаётся
+    /// построчно через `brandRowBackground()`: в grouped-формах iOS
+    /// модификатор на самом Form к строкам не применяется.
     func brandFormBackground() -> some View {
         self
             .scrollContentBackground(.hidden)
             .background(Theme.background.ignoresSafeArea())
+    }
+
+    /// Строка формы-карточки: зелёный фон и фирменный разделитель.
+    func brandRowBackground() -> some View {
+        self
             .listRowBackground(Theme.card)
             .listRowSeparatorTint(Theme.border)
     }

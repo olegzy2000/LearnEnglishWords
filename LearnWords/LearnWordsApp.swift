@@ -24,7 +24,6 @@ struct LearnWordsApp: App {
     private static func configureAppearance() {
         let background = UIColor(hex: 0x0B3126)
         let deep = UIColor(hex: 0x07231B)
-        let card = UIColor(hex: 0x123F31)
         let accent = UIColor(hex: 0x2E9E6B)
 
         let navigation = UINavigationBarAppearance()
@@ -55,7 +54,8 @@ struct LearnWordsApp: App {
 
         let segmented = UISegmentedControl.appearance()
         segmented.selectedSegmentTintColor = accent
-        segmented.backgroundColor = card
+        // Дорожка сегментов чуть светлее карточки-строки, чтобы контрол читался.
+        segmented.backgroundColor = UIColor(hex: 0x18493A)
         segmented.setTitleTextAttributes([.foregroundColor: UIColor.white.withAlphaComponent(0.8)], for: .normal)
         segmented.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
     }

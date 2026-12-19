@@ -244,13 +244,13 @@ struct WordRow: View {
                     if !word.definition.isEmpty {
                         Text(word.definition)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                             .lineLimit(2)
                     }
                     if !word.translation.isEmpty {
                         Text(word.translation)
                             .font(.footnote)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(Theme.textTertiary)
                             .lineLimit(1)
                     }
                 }
@@ -265,7 +265,7 @@ struct WordRow: View {
                 } label: {
                     Image(systemName: word.isFavorite ? "star.fill" : "star")
                         .font(.subheadline)
-                        .foregroundStyle(word.isFavorite ? Theme.star : Color.secondary.opacity(0.5))
+                        .foregroundStyle(word.isFavorite ? Theme.star : Theme.textTertiary)
                         .frame(width: 28, height: 28)
                         .contentShape(Rectangle())
                 }
