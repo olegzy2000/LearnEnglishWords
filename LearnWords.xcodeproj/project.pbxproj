@@ -25,6 +25,8 @@
 		3A0000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000031 /* Assets.xcassets */; };
 		3A0000000000000000000011 /* LearnWordsWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000071 /* LearnWordsWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		3A0000000000000000000012 /* CloudSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000025 /* CloudSyncService.swift */; };
+		3A0000000000000000000013 /* StudyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000003 /* StudyEngine.swift */; };
+		3A0000000000000000000014 /* StudyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000017 /* StudyView.swift */; };
 		4A0000000000000000000001 /* LearnWordsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000041 /* LearnWordsWidget.swift */; };
 		4A0000000000000000000002 /* Word.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000051 /* Word.swift */; };
 		4A0000000000000000000003 /* WordStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000052 /* WordStore.swift */; };
@@ -58,12 +60,14 @@
 /* Begin PBXFileReference section */
 		2A0000000000000000000001 /* LearnWordsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearnWordsApp.swift; sourceTree = "<group>"; };
 		2A0000000000000000000002 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
+		2A0000000000000000000003 /* StudyEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyEngine.swift; sourceTree = "<group>"; };
 		2A0000000000000000000011 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		2A0000000000000000000012 /* WordsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordsView.swift; sourceTree = "<group>"; };
 		2A0000000000000000000013 /* WordEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordEditorView.swift; sourceTree = "<group>"; };
 		2A0000000000000000000014 /* ImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportView.swift; sourceTree = "<group>"; };
 		2A0000000000000000000015 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		2A0000000000000000000016 /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
+		2A0000000000000000000017 /* StudyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyView.swift; sourceTree = "<group>"; };
 		2A0000000000000000000021 /* CSVParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVParser.swift; sourceTree = "<group>"; };
 		2A0000000000000000000022 /* SpreadsheetImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpreadsheetImporter.swift; sourceTree = "<group>"; };
 		2A0000000000000000000023 /* XlsxReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XlsxReader.swift; sourceTree = "<group>"; };
@@ -126,6 +130,7 @@
 			children = (
 				2A0000000000000000000001 /* LearnWordsApp.swift */,
 				2A0000000000000000000002 /* Library.swift */,
+				2A0000000000000000000003 /* StudyEngine.swift */,
 				1A0000000000000000000007 /* Views */,
 				1A0000000000000000000008 /* Services */,
 				2A0000000000000000000031 /* Assets.xcassets */,
@@ -164,6 +169,7 @@
 				2A0000000000000000000014 /* ImportView.swift */,
 				2A0000000000000000000015 /* SettingsView.swift */,
 				2A0000000000000000000016 /* HelpView.swift */,
+				2A0000000000000000000017 /* StudyView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -300,6 +306,8 @@
 				3A000000000000000000000B /* XlsxReader.swift in Sources */,
 				3A000000000000000000000C /* ZipReader.swift in Sources */,
 				3A0000000000000000000012 /* CloudSyncService.swift in Sources */,
+				3A0000000000000000000013 /* StudyEngine.swift in Sources */,
+				3A0000000000000000000014 /* StudyView.swift in Sources */,
 				3A000000000000000000000D /* Word.swift in Sources */,
 				3A000000000000000000000E /* WordStore.swift in Sources */,
 				3A000000000000000000000F /* WordRotator.swift in Sources */,

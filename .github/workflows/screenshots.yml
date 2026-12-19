@@ -1,0 +1,73 @@
+name: UI Screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  screenshots:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build for simulator
+        run: |
+          xcodebuild \
+            -project LearnWords.xcodeproj \
+            -scheme LearnWords \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Boot simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import sys, json
+          data = json.load(sys.stdin)['devices']
+          phones = []
+          for runtime, devices in data.items():
+              for device in devices:
+                  if 'iPhone' in device['name'] and device.get('isAvailable', True):
+                      phones.append(device['udid'])
+          print(phones[0])
+          ")
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Install app
+        run: |
+          xcrun simctl install ${{ steps.sim.outputs.udid }} build/Build/Products/Debug-iphonesimulator/LearnWords.app
+
+      - name: Take screenshots
+        run: |
+          UDID=${{ steps.sim.outputs.udid }}
+          BUNDLE=com.olegzy2000.learnwords
+          mkdir -p screenshots
+          shot() {
+            xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+            sleep 1
+            xcrun simctl launch "$UDID" "$BUNDLE" -demoSeed -demoScreen "$1" >/dev/null
+            sleep 6
+            xcrun simctl io "$UDID" screenshot "screenshots/$1.png"
+          }
+          shot words
+          shot study
+          shot studyBack
+          shot quiz
+          shot progress
+          shot import
+          shot settings
+          shot help
+          ls -la screenshots
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: learnwords-screenshots
+          path: screenshots/*.png

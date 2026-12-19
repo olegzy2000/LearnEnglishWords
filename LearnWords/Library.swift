@@ -13,6 +13,9 @@ final class LibraryViewModel: ObservableObject {
 
     init(store: WordStore = .shared) {
         self.store = store
+        if DemoMode.shouldSeedWords {
+            DemoMode.seedIfNeeded(store: store)
+        }
         self.isUsingAppGroup = store.isUsingAppGroup
         self.words = store.loadWords()
         self.settings = store.loadSettings()
@@ -117,14 +120,134 @@ final class LibraryViewModel: ObservableObject {
         }
     }
 
+    // MARK: - Учёба
+
+    /// Оценка карточки: correct == true — «Знаю», false — «Ещё раз».
+    /// Виджет не перезагружаем: отображаемые поля слова не изменились.
+    func grade(_ wordID: UUID, correct: Bool) {
+        guard let index = words.firstIndex(where: { $0.id == wordID }) else { return }
+        var word = words[index]
+        StudyEngine.applyAnswer(to: &word, correct: correct)
+        words[index] = word
+        persistWords(reloadWidget: false)
+    }
+
+    func toggleFavorite(_ wordID: UUID) {
+        guard let index = words.firstIndex(where: { $0.id == wordID }) else { return }
+        words[index].isFavorite.toggle()
+        persistWords(reloadWidget: false)
+    }
+
+    /// Пул слов для учёбы: пустое множество тематик = все тематики.
+    func studyPool(topics: Set<String>, favoritesOnly: Bool) -> [Word] {
+        var pool = words
+        if !topics.isEmpty {
+            pool = pool.filter { topics.contains($0.topic) }
+        }
+        if favoritesOnly {
+            pool = pool.filter { $0.isFavorite }
+        }
+        return pool
+    }
+
+    func studyStats() -> StudyEngine.StudyStats {
+        StudyEngine.stats(for: words)
+    }
+
     // MARK: - Виджет
 
     func reloadWidgets() {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    private func persistWords() {
+    private func persistWords(reloadWidget: Bool = true) {
         store.saveWords(words)
-        reloadWidgets()
+        if reloadWidget {
+            reloadWidgets()
+        }
+    }
+}
+
+/// Демо-режим для скриншотов и симулятора: запуск с аргументами
+/// `-demoSeed -demoScreen <words|study|studyBack|quiz|progress|import|settings|help>`.
+enum DemoMode {
+    private static var arguments: [String] { ProcessInfo.processInfo.arguments }
+
+    static var shouldSeedWords: Bool { arguments.contains("-demoSeed") }
+
+    static var screen: String {
+        if let index = arguments.firstIndex(of: "-demoScreen"), index + 1 < arguments.count {
+            return arguments[index + 1]
+        }
+        return ""
+    }
+
+    static var initialTab: Int {
+        switch screen {
+        case "study", "studyBack", "quiz", "progress": return 1
+        case "import": return 2
+        case "settings": return 3
+        case "help": return 4
+        default: return 0
+        }
+    }
+
+    static var initialStudyMode: Int {
+        switch screen {
+        case "quiz": return 1
+        case "progress": return 2
+        default: return 0
+        }
+    }
+
+    static var flashcardsStartFlipped: Bool { screen == "studyBack" }
+    static var quizAutoStart: Bool { screen == "quiz" }
+
+    /// Наполняет хранилище примерами, если оно пустое.
+    static func seedIfNeeded(store: WordStore) {
+        guard store.loadWords().isEmpty else { return }
+        let now = Date()
+        let day: TimeInterval = 24 * 60 * 60
+        let hour: TimeInterval = 60 * 60
+        let demo: [Word] = [
+            Word(topic: "Еда", english: "breakfast", translation: "завтрак",
+                 example: "I have breakfast at 8 am.", exampleTranslation: "Я завтракаю в 8 утра.",
+                 reviewLevel: 6, reviewDueDate: now.addingTimeInterval(5 * day), isFavorite: true, correctCount: 8, wrongCount: 1),
+            Word(topic: "Еда", english: "to order", translation: "заказывать",
+                 example: "We ordered two coffees.", exampleTranslation: "Мы заказали два кофе.",
+                 reviewLevel: 2, reviewDueDate: now.addingTimeInterval(-day), correctCount: 3, wrongCount: 2),
+            Word(topic: "Еда", english: "delicious", translation: "вкусный",
+                 example: "The soup is delicious.", exampleTranslation: "Суп очень вкусный."),
+            Word(topic: "Еда", english: "receipt", translation: "чек",
+                 example: "Could I have the receipt, please?", exampleTranslation: "Можно чек, пожалуйста?",
+                 isFavorite: true),
+            Word(topic: "Путешествия", english: "flight", translation: "рейс",
+                 example: "Our flight is delayed.", exampleTranslation: "Наш рейс задержан.",
+                 reviewLevel: 7, reviewDueDate: now.addingTimeInterval(-day), isFavorite: true, correctCount: 10, wrongCount: 0),
+            Word(topic: "Путешествия", english: "luggage", translation: "багаж",
+                 example: "Where is the luggage?", exampleTranslation: "Где находится багаж?",
+                 reviewLevel: 1, reviewDueDate: now.addingTimeInterval(-2 * hour), correctCount: 2, wrongCount: 1),
+            Word(topic: "Путешествия", english: "delayed", translation: "задержанный",
+                 example: "The train is delayed by ten minutes.", exampleTranslation: "Поезд задержан на десять минут."),
+            Word(topic: "Путешествия", english: "boarding pass", translation: "посадочный талон",
+                 example: "Show your boarding pass at the gate.", exampleTranslation: "Покажите посадочный талон на выходе.",
+                 isFavorite: true),
+            Word(topic: "Работа", english: "deadline", translation: "срок сдачи",
+                 example: "The deadline is Friday.", exampleTranslation: "Срок сдачи — пятница.",
+                 reviewLevel: 3, reviewDueDate: now.addingTimeInterval(-day), correctCount: 5, wrongCount: 2),
+            Word(topic: "Работа", english: "meeting", translation: "встреча",
+                 example: "The meeting starts at 10.", exampleTranslation: "Встреча начинается в 10.",
+                 reviewLevel: 6, reviewDueDate: now.addingTimeInterval(2 * day), correctCount: 7, wrongCount: 0),
+            Word(topic: "Работа", english: "colleague", translation: "коллега",
+                 example: "My colleague helps me with the report.", exampleTranslation: "Мой коллега помогает мне с отчётом."),
+            Word(topic: "Работа", english: "to hire", translation: "нанимать",
+                 example: "The company hired two engineers.", exampleTranslation: "Компания наняла двух инженеров."),
+            Word(topic: "Общая", english: "serendipity", translation: "счастливая случайность",
+                 example: "Finding this café was pure serendipity.", exampleTranslation: "Найти это кафе было чистой случайностью.",
+                 reviewLevel: 4, reviewDueDate: now.addingTimeInterval(-day), isFavorite: true, correctCount: 4, wrongCount: 3),
+            Word(topic: "Общая", english: "curious", translation: "любопытный",
+                 example: "She is curious about everything.", exampleTranslation: "Она любопытна ко всему."),
+        ]
+        store.saveWords(demo)
     }
 }

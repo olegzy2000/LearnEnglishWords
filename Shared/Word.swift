@@ -43,7 +43,7 @@ struct IntervalOption: Identifiable, Hashable {
     var seconds: Int { minutes * 60 }
 }
 
-/// Одно английское слово (или фраза) с переводом и тематикой.
+/// Одно английское слово (или фраза) с переводом, тематикой и прогрессом изучения.
 struct Word: Identifiable, Codable, Hashable {
     var id: UUID = UUID()
     var topic: String = AppConfig.defaultTopic
@@ -52,6 +52,65 @@ struct Word: Identifiable, Codable, Hashable {
     var example: String = ""
     var exampleTranslation: String = ""
     var createdAt: Date = Date()
+
+    // Интервальное повторение (упрощённый SM-2).
+    /// Ступень изучения: 0 — новое слово.
+    var reviewLevel: Int = 0
+    /// Когда показать слово снова (nil — слово новое).
+    var reviewDueDate: Date? = nil
+    var isFavorite: Bool = false
+    var correctCount: Int = 0
+    var wrongCount: Int = 0
+
+    init(
+        id: UUID = UUID(),
+        topic: String = AppConfig.defaultTopic,
+        english: String = "",
+        translation: String = "",
+        example: String = "",
+        exampleTranslation: String = "",
+        createdAt: Date = Date(),
+        reviewLevel: Int = 0,
+        reviewDueDate: Date? = nil,
+        isFavorite: Bool = false,
+        correctCount: Int = 0,
+        wrongCount: Int = 0
+    ) {
+        self.id = id
+        self.topic = topic
+        self.english = english
+        self.translation = translation
+        self.example = example
+        self.exampleTranslation = exampleTranslation
+        self.createdAt = createdAt
+        self.reviewLevel = reviewLevel
+        self.reviewDueDate = reviewDueDate
+        self.isFavorite = isFavorite
+        self.correctCount = correctCount
+        self.wrongCount = wrongCount
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, topic, english, translation, example, exampleTranslation, createdAt
+        case reviewLevel, reviewDueDate, isFavorite, correctCount, wrongCount
+    }
+
+    /// Устойчивое декодирование: старые файлы без полей прогресса читаются нормально.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        self.topic = try container.decodeIfPresent(String.self, forKey: .topic) ?? AppConfig.defaultTopic
+        self.english = try container.decodeIfPresent(String.self, forKey: .english) ?? ""
+        self.translation = try container.decodeIfPresent(String.self, forKey: .translation) ?? ""
+        self.example = try container.decodeIfPresent(String.self, forKey: .example) ?? ""
+        self.exampleTranslation = try container.decodeIfPresent(String.self, forKey: .exampleTranslation) ?? ""
+        self.createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
+        self.reviewLevel = try container.decodeIfPresent(Int.self, forKey: .reviewLevel) ?? 0
+        self.reviewDueDate = try container.decodeIfPresent(Date.self, forKey: .reviewDueDate)
+        self.isFavorite = try container.decodeIfPresent(Bool.self, forKey: .isFavorite) ?? false
+        self.correctCount = try container.decodeIfPresent(Int.self, forKey: .correctCount) ?? 0
+        self.wrongCount = try container.decodeIfPresent(Int.self, forKey: .wrongCount) ?? 0
+    }
 }
 
 /// Пользовательские настройки ротации слов.
