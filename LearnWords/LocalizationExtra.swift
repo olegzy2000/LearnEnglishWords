@@ -46,6 +46,10 @@ enum LocalizationExtra {
         "import.skippedSummary": ("Skipped: %d", "Пропущено: %d"),
         "import.errorRows": ("Rows with errors: %d", "Строк с ошибками: %d"),
 
+        // Экспорт слов
+        "export.menu": ("Export words (CSV)", "Экспорт слов (CSV)"),
+        "export.share": ("Share all words (CSV)", "Отправить все слова (CSV)"),
+
         // Ошибки импорта
         "err.unsupported": ("File format is not supported. Use .xlsx, .csv or .tsv.", "Формат файла не поддерживается. Используйте .xlsx, .csv или .tsv."),
         "err.empty": ("The file is empty.", "Файл пустой."),
@@ -74,7 +78,7 @@ enum LocalizationExtra {
         // Помощь: импорт
         "help.importHeader": ("How to import words from Excel", "Как импортировать слова из Excel"),
         "help.import1": (".xlsx or .csv/.tsv file. The first row contains column headers: Topic, Word, Definition, Translation, Example, ExampleTranslation. Only Word and at least one of Definition or Translation are required. If the workbook has several sheets, the Words sheet or the first one is used.", "Файл .xlsx или .csv/.tsv. Первая строка — заголовки столбцов: Тематика, Английское слово, Definition, Перевод, Пример, Перевод примера. Обязательны «Английское слово» и хотя бы одно из «Definition» или «Перевод». Если в книге несколько листов, берётся лист «Words», иначе первый лист."),
-        "help.import2": ("On the Import tab you can send yourself a ready CSV template, open it in Excel or Google Sheets, fill it in and save as .xlsx or .csv.", "На вкладке «Импорт» можно отправить себе готовый шаблон CSV, открыть его в Excel или Google Таблицах, заполнить и сохранить как .xlsx или .csv."),
+        "help.import2": ("On the Import tab you can send yourself a ready CSV template, open it in Excel or Google Sheets, fill it in and save as .xlsx or .csv. To back up all words, use Export words (CSV) in the … menu on the Words tab.", "На вкладке «Импорт» можно отправить себе готовый шаблон CSV, открыть его в Excel или Google Таблицах, заполнить и сохранить как .xlsx или .csv. Чтобы выгрузить все слова, используйте «Экспорт слов (CSV)» в меню «…» на вкладке «Слова»."),
 
         // Помощь: проблемы с виджетом
         "help.troubleHeader": ("If words don't change", "Если слова не меняются"),

@@ -17,6 +17,7 @@
 		3A0000000000000000000008 /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000016 /* HelpView.swift */; };
 		3A0000000000000000000009 /* CSVParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000021 /* CSVParser.swift */; };
 		3A000000000000000000000A /* SpreadsheetImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000022 /* SpreadsheetImporter.swift */; };
+		3A0000000000000000000018 /* WordsExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000025 /* WordsExporter.swift */; };
 		3A000000000000000000000B /* XlsxReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000023 /* XlsxReader.swift */; };
 		3A000000000000000000000C /* ZipReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000024 /* ZipReader.swift */; };
 		3A000000000000000000000D /* Word.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000051 /* Word.swift */; };
@@ -77,6 +78,7 @@
 		2A0000000000000000000022 /* SpreadsheetImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpreadsheetImporter.swift; sourceTree = "<group>"; };
 		2A0000000000000000000023 /* XlsxReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XlsxReader.swift; sourceTree = "<group>"; };
 		2A0000000000000000000024 /* ZipReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipReader.swift; sourceTree = "<group>"; };
+		2A0000000000000000000025 /* WordsExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordsExporter.swift; sourceTree = "<group>"; };
 		2A0000000000000000000031 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2A0000000000000000000032 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2A0000000000000000000033 /* LearnWords.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LearnWords.entitlements; sourceTree = "<group>"; };
@@ -188,6 +190,7 @@
 				2A0000000000000000000022 /* SpreadsheetImporter.swift */,
 				2A0000000000000000000023 /* XlsxReader.swift */,
 				2A0000000000000000000024 /* ZipReader.swift */,
+				2A0000000000000000000025 /* WordsExporter.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -311,6 +314,7 @@
 				3A000000000000000000000A /* SpreadsheetImporter.swift in Sources */,
 				3A000000000000000000000B /* XlsxReader.swift in Sources */,
 				3A000000000000000000000C /* ZipReader.swift in Sources */,
+				3A0000000000000000000018 /* WordsExporter.swift in Sources */,
 				3A0000000000000000000013 /* StudyEngine.swift in Sources */,
 				3A0000000000000000000014 /* StudyView.swift in Sources */,
 				3A0000000000000000000015 /* Theme.swift in Sources */,

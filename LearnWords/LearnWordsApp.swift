@@ -13,7 +13,7 @@ struct LearnWordsApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(library)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(.light)
                 .onOpenURL { _ in
                     // Переход из виджета: просто открываем приложение.
                 }
@@ -22,16 +22,18 @@ struct LearnWordsApp: App {
 
     /// Глобальные UIKit-элементы в цветах темы: навигация, tab bar, сегменты.
     private static func configureAppearance() {
-        let background = UIColor(hex: 0x0B3126)
-        let deep = UIColor(hex: 0x07231B)
-        let accent = UIColor(hex: 0x2E9E6B)
+        let background = UIColor(hex: 0xEFECEA)
+        let bar = UIColor(hex: 0xFFFFFF)
+        let accent = UIColor(hex: 0x62AB76)
+        let ink = UIColor(hex: 0x141414)
+        let inkMuted = UIColor(hex: 0x8C8C8C)
 
         let navigation = UINavigationBarAppearance()
         navigation.configureWithOpaqueBackground()
         navigation.backgroundColor = background
         navigation.shadowColor = .clear
-        navigation.titleTextAttributes = [.foregroundColor: UIColor.white]
-        navigation.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+        navigation.titleTextAttributes = [.foregroundColor: ink]
+        navigation.largeTitleTextAttributes = [.foregroundColor: ink]
         let navigationBar = UINavigationBar.appearance()
         navigationBar.standardAppearance = navigation
         navigationBar.scrollEdgeAppearance = navigation
@@ -39,14 +41,13 @@ struct LearnWordsApp: App {
 
         let tabBar = UITabBarAppearance()
         tabBar.configureWithOpaqueBackground()
-        tabBar.backgroundColor = deep
-        tabBar.shadowColor = .clear
-        let normalColor = UIColor.white.withAlphaComponent(0.6)
+        tabBar.backgroundColor = bar
+        tabBar.shadowColor = UIColor(hex: 0xE4E1DF)
         for item in [tabBar.stackedLayoutAppearance, tabBar.inlineLayoutAppearance, tabBar.compactInlineLayoutAppearance] {
-            item.normal.iconColor = normalColor
-            item.normal.titleTextAttributes = [.foregroundColor: normalColor]
-            item.selected.iconColor = .white
-            item.selected.titleTextAttributes = [.foregroundColor: UIColor.white]
+            item.normal.iconColor = inkMuted
+            item.normal.titleTextAttributes = [.foregroundColor: inkMuted]
+            item.selected.iconColor = ink
+            item.selected.titleTextAttributes = [.foregroundColor: ink]
         }
         let tabBarProxy = UITabBar.appearance()
         tabBarProxy.standardAppearance = tabBar
@@ -54,9 +55,9 @@ struct LearnWordsApp: App {
 
         let segmented = UISegmentedControl.appearance()
         segmented.selectedSegmentTintColor = accent
-        // Дорожка сегментов чуть светлее карточки-строки, чтобы контрол читался.
-        segmented.backgroundColor = UIColor(hex: 0x18493A)
-        segmented.setTitleTextAttributes([.foregroundColor: UIColor.white.withAlphaComponent(0.8)], for: .normal)
+        // Дорожка сегментов на светлой карточке строки.
+        segmented.backgroundColor = UIColor(hex: 0xE7E4E2)
+        segmented.setTitleTextAttributes([.foregroundColor: ink.withAlphaComponent(0.75)], for: .normal)
         segmented.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
     }
 }

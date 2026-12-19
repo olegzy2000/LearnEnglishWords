@@ -8,6 +8,7 @@ struct WordsView: View {
     @State private var isAddingWord = false
     @State private var showDeleteAllDialog = false
     @State private var favoritesOnly = false
+    @State private var exportURL: URL?
 
     private var sourceWords: [Word] {
         favoritesOnly ? library.words.filter { $0.isFavorite } : library.words
@@ -28,6 +29,12 @@ struct WordsView: View {
                     Menu {
                         Toggle(isOn: $favoritesOnly) {
                             Label(L10n.t("words.favOnly"), systemImage: "star")
+                        }
+                        Divider()
+                        if let exportURL {
+                            ShareLink(item: exportURL) {
+                                Label(L10n.t("export.menu"), systemImage: "square.and.arrow.up")
+                            }
                         }
                         Divider()
                         Button(role: .destructive) {
@@ -60,6 +67,12 @@ struct WordsView: View {
                 Button(L10n.t("common.cancel"), role: .cancel) { }
             } message: {
                 Text(L10n.t("words.deleteAllMessage"))
+            }
+            .onAppear {
+                prepareExport()
+            }
+            .onChange(of: library.words) { _, _ in
+                prepareExport()
             }
         }
     }
@@ -219,6 +232,10 @@ struct WordsView: View {
             word.translation.localizedCaseInsensitiveContains(query) ||
             word.example.localizedCaseInsensitiveContains(query)
         }
+    }
+
+    private func prepareExport() {
+        exportURL = WordsExporter.writeFile(for: library.words)
     }
 
     private func delete(_ offsets: IndexSet, in items: [Word]) {

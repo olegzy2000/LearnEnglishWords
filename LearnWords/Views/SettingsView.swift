@@ -75,7 +75,7 @@ struct SettingsView: View {
                 }
             }
             .brandFormBackground()
-            .tint(Theme.primaryMid)
+            .tint(Theme.primary)
             .navigationTitle(L10n.t("settings.title"))
         }
     }

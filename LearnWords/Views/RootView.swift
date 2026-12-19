@@ -22,7 +22,7 @@ struct RootView: View {
                 .tabItem { Label(L10n.t("tab.help"), systemImage: "questionmark.circle.fill") }
                 .tag(4)
         }
-        .tint(.white)
+        .tint(Theme.cta)
         .fontDesign(.rounded)
         // При смене языка интерфейса пересобираем вкладки, чтобы все строки обновились сразу.
         .id(library.settings.language)

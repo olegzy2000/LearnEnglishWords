@@ -31,7 +31,7 @@ struct WordEditorView: View {
                 exampleSection
             }
             .brandFormBackground()
-            .tint(Theme.primaryMid)
+            .tint(Theme.primary)
             .navigationTitle(isEditing ? L10n.t("editor.titleEdit") : L10n.t("editor.titleNew"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

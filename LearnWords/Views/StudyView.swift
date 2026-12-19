@@ -183,7 +183,7 @@ struct FlashcardsView: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(Theme.softFill)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.primaryMid)
                     .clipShape(Capsule())
                 Spacer()
                 cardIconButton(systemName: word.isFavorite ? "star.fill" : "star",
@@ -625,7 +625,7 @@ struct QuizView: View {
         var background = Theme.card
         var border = Theme.border
         var badgeFill = Theme.softFill
-        var badgeText: Color = .white
+        var badgeText: Color = Theme.textPrimary
         if revealed {
             if isCorrect {
                 background = Theme.success.opacity(0.14)

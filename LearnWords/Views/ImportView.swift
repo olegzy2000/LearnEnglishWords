@@ -12,6 +12,7 @@ struct ImportView: View {
     @State private var resultMessage: String?
     @State private var updateExisting = true
     @State private var templateURL: URL?
+    @State private var exportURL: URL?
 
     private var allowedTypes: [UTType] {
         var types: [UTType] = [.commaSeparatedText, .tabSeparatedText, .plainText, .text]
@@ -39,7 +40,7 @@ struct ImportView: View {
                 }
             }
             .brandFormBackground()
-            .tint(Theme.primaryMid)
+            .tint(Theme.primary)
             .navigationTitle(L10n.t("import.title"))
             .fileImporter(isPresented: $isFileImporterPresented, allowedContentTypes: allowedTypes) { result in
                 handleFileSelection(result)
@@ -56,6 +57,10 @@ struct ImportView: View {
             }
             .onAppear {
                 prepareTemplate()
+                prepareExport()
+            }
+            .onChange(of: library.words) { _, _ in
+                prepareExport()
             }
         }
     }
@@ -74,6 +79,12 @@ struct ImportView: View {
             if let templateURL {
                 ShareLink(item: templateURL) {
                     Label(L10n.t("import.sendTemplate"), systemImage: "square.and.arrow.up")
+                }
+                .brandRowBackground()
+            }
+            if let exportURL, !library.words.isEmpty {
+                ShareLink(item: exportURL) {
+                    Label(L10n.t("export.share"), systemImage: "square.and.arrow.up.on.square")
                 }
                 .brandRowBackground()
             }
@@ -209,5 +220,9 @@ struct ImportView: View {
         } catch {
             templateURL = nil
         }
+    }
+
+    private func prepareExport() {
+        exportURL = WordsExporter.writeFile(for: library.words)
     }
 }

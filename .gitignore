@@ -17,3 +17,7 @@ xcuserdata/
 # IDEA / other editors
 .idea/
 *.iml
+
+# Локальные черновики
+/img.png
+/words
