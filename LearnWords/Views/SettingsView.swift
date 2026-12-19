@@ -44,6 +44,8 @@ struct SettingsView: View {
                     Text(L10n.t("settings.rotationFooter"))
                 }
 
+                appearanceSection
+
                 Section {
                     if library.topics.isEmpty {
                         Text(L10n.t("settings.addWordsFirst"))
@@ -115,6 +117,88 @@ struct SettingsView: View {
         )
     }
 
+    // MARK: - Оформление виджета
+
+    private var appearanceSection: some View {
+        Section {
+            Picker(L10n.t("settings.fontSize"), selection: fontSizeBinding) {
+                ForEach(WidgetFontSize.allCases, id: \.self) { size in
+                    Text(fontSizeLabel(size)).tag(size)
+                }
+            }
+            .pickerStyle(.segmented)
+            .brandRowBackground()
+            Picker(L10n.t("settings.fontDesign"), selection: fontDesignBinding) {
+                ForEach(WidgetFontDesign.allCases, id: \.self) { design in
+                    Text(fontDesignLabel(design)).tag(design)
+                }
+            }
+            .brandRowBackground()
+            Toggle(L10n.t("settings.widgetShowTopic"), isOn: showTopicBinding)
+                .brandRowBackground()
+            Toggle(L10n.t("settings.widgetShowBorder"), isOn: showBorderBinding)
+                .brandRowBackground()
+            Toggle(L10n.t("settings.widgetShowBackground"), isOn: showBackgroundBinding)
+                .brandRowBackground()
+        } header: {
+            Text(L10n.t("settings.appearanceHeader"))
+        } footer: {
+            Text(L10n.t("settings.appearanceFooter"))
+        }
+    }
+
+    private func fontSizeLabel(_ size: WidgetFontSize) -> String {
+        switch size {
+        case .small: return L10n.t("settings.fontSizeSmall")
+        case .medium: return L10n.t("settings.fontSizeMedium")
+        case .large: return L10n.t("settings.fontSizeLarge")
+        }
+    }
+
+    private func fontDesignLabel(_ design: WidgetFontDesign) -> String {
+        switch design {
+        case .system: return L10n.t("settings.fontDesignSystem")
+        case .rounded: return L10n.t("settings.fontDesignRounded")
+        case .serif: return L10n.t("settings.fontDesignSerif")
+        case .monospaced: return L10n.t("settings.fontDesignMonospaced")
+        }
+    }
+
+    private var fontSizeBinding: Binding<WidgetFontSize> {
+        Binding(
+            get: { library.settings.widgetFontSize },
+            set: { newValue in library.updateSettings { $0.widgetFontSize = newValue } }
+        )
+    }
+
+    private var fontDesignBinding: Binding<WidgetFontDesign> {
+        Binding(
+            get: { library.settings.widgetFontDesign },
+            set: { newValue in library.updateSettings { $0.widgetFontDesign = newValue } }
+        )
+    }
+
+    private var showTopicBinding: Binding<Bool> {
+        Binding(
+            get: { library.settings.widgetShowTopic },
+            set: { newValue in library.updateSettings { $0.widgetShowTopic = newValue } }
+        )
+    }
+
+    private var showBorderBinding: Binding<Bool> {
+        Binding(
+            get: { library.settings.widgetShowBorder },
+            set: { newValue in library.updateSettings { $0.widgetShowBorder = newValue } }
+        )
+    }
+
+    private var showBackgroundBinding: Binding<Bool> {
+        Binding(
+            get: { library.settings.widgetShowBackground },
+            set: { newValue in library.updateSettings { $0.widgetShowBackground = newValue } }
+        )
+    }
+
     // MARK: - Привязки настроек
 
     private var intervalBinding: Binding<Int> {
@@ -167,9 +251,9 @@ struct WordPreviewCard: View {
                     Text(context.date, style: .time)
                         .font(.caption)
                     Spacer()
-                    if !words.isEmpty {
+                    if !words.isEmpty, settings.widgetShowTopic {
                         Text(currentWord(slot: slot).topic)
-                            .font(.caption2)
+                            .font(.system(size: topicFontSize, weight: .medium, design: displayDesign))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -177,17 +261,19 @@ struct WordPreviewCard: View {
 
                 if words.isEmpty {
                     Text(L10n.t("preview.noActive"))
-                        .font(.headline)
+                        .font(.system(size: wordFontSize, weight: .semibold, design: displayDesign))
                     Text(L10n.t("preview.noActiveHint"))
-                        .font(.caption)
+                        .font(.system(size: translationFontSize, design: displayDesign))
                         .foregroundStyle(.secondary)
                 } else {
                     let word = currentWord(slot: slot)
                     Text(word.english)
-                        .font(.headline)
+                        .font(.system(size: wordFontSize, weight: .semibold, design: displayDesign))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                     if settings.showTranslation {
                         Text(word.translationOrDefinition)
-                            .font(.subheadline)
+                            .font(.system(size: translationFontSize, design: displayDesign))
                             .foregroundStyle(.secondary)
                     }
                     Text(L10n.f("preview.nextIn", countdownText(slot: slot, interval: interval, now: context.date)))
@@ -197,8 +283,49 @@ struct WordPreviewCard: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.softFill)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(settings.widgetShowBackground ? Theme.softFill : Color.clear)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(settings.widgetShowBorder ? Theme.primaryMid.opacity(0.6) : Color.clear, lineWidth: 1)
+            )
+        }
+    }
+
+    // MARK: - Оформление (как в виджете на экране блокировки)
+
+    private var displayDesign: Font.Design {
+        switch settings.widgetFontDesign {
+        case .system: return .default
+        case .rounded: return .rounded
+        case .serif: return .serif
+        case .monospaced: return .monospaced
+        }
+    }
+
+    private var wordFontSize: CGFloat {
+        switch settings.widgetFontSize {
+        case .small: return 15
+        case .medium: return 17
+        case .large: return 21
+        }
+    }
+
+    private var translationFontSize: CGFloat {
+        switch settings.widgetFontSize {
+        case .small: return 12
+        case .medium: return 14
+        case .large: return 16
+        }
+    }
+
+    private var topicFontSize: CGFloat {
+        switch settings.widgetFontSize {
+        case .small: return 10
+        case .medium: return 11
+        case .large: return 12
         }
     }
 

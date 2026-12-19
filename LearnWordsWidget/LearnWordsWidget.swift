@@ -7,6 +7,12 @@ struct WordEntry: TimelineEntry {
     let translation: String
     let topic: String
     let isEmpty: Bool
+    // Оформление виджета (приходит из настроек приложения).
+    var fontSize: WidgetFontSize = .medium
+    var fontDesign: WidgetFontDesign = .system
+    var showTopic: Bool = true
+    var showBorder: Bool = false
+    var showBackground: Bool = false
 }
 
 struct WordTimelineProvider: TimelineProvider {
@@ -56,7 +62,18 @@ struct WordTimelineProvider: TimelineProvider {
                 title = isRussian ? "Нет слов" : "No words"
                 hint = isRussian ? "Добавьте слова в приложении LearnWords" : "Add words in the LearnWords app"
             }
-            return [WordEntry(date: now, english: title, translation: hint, topic: "", isEmpty: true)]
+            return [WordEntry(
+                date: now,
+                english: title,
+                translation: hint,
+                topic: "",
+                isEmpty: true,
+                fontSize: settings.widgetFontSize,
+                fontDesign: settings.widgetFontDesign,
+                showTopic: false,
+                showBorder: settings.widgetShowBorder,
+                showBackground: settings.widgetShowBackground
+            )]
         }
 
         let interval = max(AppConfig.minimumIntervalSeconds, settings.rotationIntervalSeconds)
@@ -83,7 +100,12 @@ struct WordTimelineProvider: TimelineProvider {
             english: word.english,
             translation: settings.showTranslation ? word.translationOrDefinition : "",
             topic: word.topic,
-            isEmpty: false
+            isEmpty: false,
+            fontSize: settings.widgetFontSize,
+            fontDesign: settings.widgetFontDesign,
+            showTopic: settings.widgetShowTopic,
+            showBorder: settings.widgetShowBorder,
+            showBackground: settings.widgetShowBackground
         )
     }
 }
@@ -115,32 +137,92 @@ struct WordWidgetEntryView: View {
     }
 
     private var rectangularContent: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        styledContent
+            .padding(contentInset)
+            .overlay {
+                if entry.showBorder {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(Color.primary.opacity(0.55), lineWidth: 1)
+                }
+            }
+            .background {
+                if entry.showBackground {
+                    AccessoryWidgetBackground()
+                }
+            }
+    }
+
+    /// Небольшой отступ, чтобы текст не прилипал к рамке/подложке.
+    private var contentInset: CGFloat {
+        (entry.showBorder || entry.showBackground) ? 6 : 0
+    }
+
+    // MARK: - Оформление
+
+    private var wordFontSize: CGFloat {
+        switch entry.fontSize {
+        case .small: return 15
+        case .medium: return 17
+        case .large: return 21
+        }
+    }
+
+    private var translationFontSize: CGFloat {
+        switch entry.fontSize {
+        case .small: return 12
+        case .medium: return 14
+        case .large: return 16
+        }
+    }
+
+    private var topicFontSize: CGFloat {
+        switch entry.fontSize {
+        case .small: return 10
+        case .medium: return 11
+        case .large: return 12
+        }
+    }
+
+    private var fontDesignValue: Font.Design {
+        switch entry.fontDesign {
+        case .system: return .default
+        case .rounded: return .rounded
+        case .serif: return .serif
+        case .monospaced: return .monospaced
+        }
+    }
+
+    @ViewBuilder
+    private var styledContent: some View {
+        VStack(alignment: .leading, spacing: entry.fontSize == .large ? 2 : 1) {
             if entry.isEmpty {
                 Text(entry.english)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: wordFontSize, weight: .semibold, design: fontDesignValue))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.6)
                 Text(entry.translation)
-                    .font(.system(size: 12))
+                    .font(.system(size: translationFontSize, design: fontDesignValue))
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
+                    .minimumScaleFactor(0.7)
             } else {
-                HStack(spacing: 4) {
-                    Image(systemName: "book.closed")
-                        .font(.system(size: 10, weight: .semibold))
-                    Text(entry.topic)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                if entry.showTopic {
+                    HStack(spacing: 4) {
+                        Image(systemName: "book.closed")
+                            .font(.system(size: topicFontSize - 1, weight: .semibold))
+                        Text(entry.topic)
+                            .font(.system(size: topicFontSize, weight: .medium, design: fontDesignValue))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                 }
                 Text(entry.english)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(size: wordFontSize, weight: .semibold, design: fontDesignValue))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 if !entry.translation.isEmpty {
                     Text(entry.translation)
-                        .font(.system(size: 14))
+                        .font(.system(size: translationFontSize, design: fontDesignValue))
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
