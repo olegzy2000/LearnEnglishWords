@@ -4,6 +4,7 @@ import UIKit
 @main
 struct LearnWordsApp: App {
     @StateObject private var library = LibraryViewModel()
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         Self.configureAppearance()
@@ -15,7 +16,13 @@ struct LearnWordsApp: App {
                 .environmentObject(library)
                 .preferredColorScheme(.light)
                 .onOpenURL { _ in
-                    // Переход из виджета: просто открываем приложение.
+                    // Переход из карточки на экране блокировки: просто открываем приложение.
+                }
+                .onChange(of: scenePhase) { _, newPhase in
+                    if newPhase == .active {
+                        // Вернулись в приложение: подтягиваем карточку к текущему слоту таймера.
+                        library.syncLiveActivity()
+                    }
                 }
         }
     }

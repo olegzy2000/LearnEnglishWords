@@ -5,10 +5,14 @@ enum LocalizationExtra {
     static let table: [String: (en: String, ru: String)] = [
         // Настройки
         "settings.title": ("Settings", "Настройки"),
-        "settings.appGroupWarning": ("Shared storage is unavailable: the widget can't read words from the app (the signing blocks both App Group and Keychain sharing). Reinstall the app via Sideloadly with a free Apple ID and refresh the widget in Settings; see Help.", "Общее хранилище недоступно: виджет не увидит слова из приложения (подпись блокирует и App Group, и общий Keychain). Переустановите приложение через Sideloadly с бесплатным Apple ID и обновите виджет в настройках; подробности — в «Помощи»."),
-        "settings.storageKeychain": ("Widget data sharing: shared Keychain (free Apple ID mode). The widget sees your words.", "Общий доступ к виджету: общий Keychain (режим бесплатного Apple ID). Виджет видит ваши слова."),
+        "settings.appGroupWarning": ("Shared storage is unavailable: the lock screen card can't read words from the app (the signing blocks both App Group and Keychain sharing). Reinstall the app via Sideloadly with a free Apple ID; see Help.", "Общее хранилище недоступно: карточка на экране блокировки не увидит слова из приложения (подпись блокирует и App Group, и общий Keychain). Переустановите приложение через Sideloadly с бесплатным Apple ID; подробности — в «Помощи»."),
+        "settings.storageKeychain": ("Card data sharing: shared Keychain (free Apple ID mode). The lock screen card sees your words.", "Общий доступ к карточке: общий Keychain (режим бесплатного Apple ID). Карточка видит ваши слова."),
         "settings.storageKeychainFooter": ("Keychain groups: %@", "Группы Keychain: %@"),
-        "settings.appearanceHeader": ("Widget appearance", "Оформление виджета"),
+        "settings.liveActivityHeader": ("Lock screen card", "Карточка на экране блокировки"),
+        "settings.liveActivityToggle": ("Show card", "Показывать карточку"),
+        "settings.liveActivityFooter": ("A big full-width word card on the Lock Screen. iOS keeps it for up to 8 hours (then it may stay up to 4 more hours). While the card is on, the app runs silently in the background so the word changes every 1–5 minutes — this uses some battery; force-quitting the app stops auto-change until the next launch. On Dynamic Island devices a compact pill is shown while the card is active.", "Большая карточка со словом на всю ширину экрана блокировки. iOS держит её до 8 часов (после завершения она может остаться ещё до 4 часов). Пока карточка включена, приложение работает в фоне без звука, чтобы слово менялось каждые 1–5 минут — это расходует батарею; принудительное закрытие приложения останавливает автосмену до следующего запуска. На устройствах с Dynamic Island, пока карточка активна, висит компактная плашка."),
+        "settings.liveActivityUnavailable": ("Live Activities are turned off for LearnWords in iOS Settings → LearnWords → Live Activities.", "Live Activities для LearnWords выключены в настройках iOS: «Настройки → LearnWords → Live Activities»."),
+        "settings.appearanceHeader": ("Card appearance", "Оформление карточки"),
         "settings.fontSize": ("Font size", "Размер шрифта"),
         "settings.fontSizeSmall": ("Small", "Маленький"),
         "settings.fontSizeMedium": ("Medium", "Средний"),
@@ -20,21 +24,19 @@ enum LocalizationExtra {
         "settings.fontDesignMonospaced": ("Monospaced", "Моноширинный"),
         "settings.widgetShowBorder": ("Border", "Рамка"),
         "settings.widgetShowBackground": ("Background", "Подложка"),
-        "settings.appearanceFooter": ("Lock screen widgets are tinted by iOS, so colors stay monochrome, and the widget size is set by the system.", "На экране блокировки iOS тонирует виджеты — цвета монохромные, а размер окна задаёт система."),
+        "settings.appearanceFooter": ("The card is drawn by iOS on the Lock Screen: colours are tinted by the system, and the card width is set by the system.", "Карточку рисует iOS на экране блокировки: цвета система тонирует, ширина карточки задаётся системой."),
         "settings.languageHeader": ("Interface language", "Язык интерфейса"),
-        "settings.languageFooter": ("English is used by default. The language is also used for widget messages.", "По умолчанию — английский. Язык также используется в подсказках виджета."),
+        "settings.languageFooter": ("English is used by default. The language is also used for card messages.", "По умолчанию — английский. Язык также используется в подсказках карточки."),
         "settings.rotationHeader": ("Word rotation", "Ротация слов"),
         "settings.interval": ("Rotation interval", "Интервал смены"),
         "settings.shuffle": ("Shuffle words", "Перемешивать слова"),
         "settings.showTranslation": ("Show translation", "Показывать перевод"),
-        "settings.rotationFooter": ("The widget changes the word on schedule. Intervals under 15 minutes may be delayed: iOS decides when to update.", "Виджет сам меняет слово по расписанию. Интервалы меньше 15 минут могут срабатывать с задержкой: момент обновления выбирает iOS."),
-        "settings.topicsHeader": ("Topics in widget", "Тематики в виджете"),
-        "settings.topicsFooter": ("The widget shows words only from enabled topics.", "Виджет показывает слова только из включённых тематик."),
+        "settings.rotationFooter": ("One word stays no longer than 5 minutes. Words go in a loop: after the last one it starts over. While the card is on, the app keeps running silently in the background, so the word changes on schedule.", "Одно слово показывается не больше 5 минут. Слова идут по кругу: после последнего всё начинается с начала. Пока карточка включена, приложение работает в фоне без звука, поэтому слово меняется по расписанию."),
+        "settings.topicsHeader": ("Topics on the card", "Тематики в карточке"),
+        "settings.topicsFooter": ("The card shows words only from enabled topics.", "Карточка показывает слова только из включённых тематик."),
         "settings.addWordsFirst": ("Add words — your topics will appear here.", "Добавьте слова — здесь появятся тематики."),
         "settings.enableAll": ("Enable all topics", "Включить все тематики"),
         "settings.previewHeader": ("Lock screen preview", "Предпросмотр на экране блокировки"),
-        "settings.refreshWidget": ("Refresh widget now", "Обновить виджет сейчас"),
-        "settings.refreshFooter": ("If the word on the lock screen hasn't changed, tap this button.", "Если на экране блокировки слово не поменялось — нажмите эту кнопку."),
 
         // Предпросмотр на экране блокировки
         "preview.noActive": ("No active words", "Нет активных слов"),
@@ -71,15 +73,15 @@ enum LocalizationExtra {
         "err.headerNotFound": ("Header row not found. The first row must contain column names, e.g.: Topic, Word, Definition, Translation.", "Не найдена строка заголовков. Первая строка должна содержать названия столбцов, например: Тематика, Английское слово, Definition, Перевод."),
         "err.noWords": ("No valid words found. Make sure Word and at least one of Definition or Translation are filled in.", "В файле не найдено ни одного корректного слова. Проверьте, что заполнены «Английское слово» и хотя бы одно из «Definition» или «Перевод»."),
 
-        // Помощь: виджет
+        // Помощь: карточка на экране блокировки
         "help.title": ("Help", "Помощь"),
-        "help.widgetHeader": ("How to add the widget to the lock screen", "Как добавить виджет на экран блокировки"),
+        "help.widgetHeader": ("How to show the card on the lock screen", "Как включить карточку на экране блокировки"),
         "help.widgetStep1": ("Add words on the Words tab or import a file on the Import tab.", "Добавьте слова на вкладке «Слова» или импортируйте файл на вкладке «Импорт»."),
-        "help.widgetStep2": ("Touch and hold the lock screen, then tap Customize → Lock Screen. (Or: Settings → Wallpaper → Customize.)", "Зажмите палец на экране блокировки и нажмите «Настроить» → «Экран блокировки». (Либо: Настройки → Обои → Настроить.)"),
-        "help.widgetStep3": ("Tap the frame under the clock — the widget list opens.", "Нажмите на рамку под часами — откроется список виджетов."),
-        "help.widgetStep4": ("Find the LearnWords app in the list and choose it.", "Найдите в списке приложение LearnWords и выберите его."),
-        "help.widgetStep5": ("Choose the rectangular widget: the word and its translation appear under the clock. The inline variant (above the clock) also shows word — translation.", "Выберите прямоугольный виджет: под часами появятся слово и перевод. Строчный вариант (над часами, рядом с датой) тоже показывает «слово — перевод»."),
-        "help.widgetStep6": ("Tap Done. Words will change automatically on the timer from Settings.", "Нажмите «Готово». Слова будут меняться автоматически по таймеру из настроек."),
+        "help.widgetStep2": ("Open Settings → Lock screen card and turn on Show card.", "Откройте «Настройки → Карточка на экране блокировки» и включите «Показывать карточку»."),
+        "help.widgetStep3": ("Lock the iPhone — the card appears under the clock, above notifications.", "Заблокируйте iPhone — карточка появится под часами, над уведомлениями."),
+        "help.widgetStep4": ("The word changes by itself on the timer (1 or 5 minutes) in a loop: after the last word it starts over.", "Слово меняется само по таймеру (1 или 5 минут) по кругу: после последнего слова всё начинается с начала."),
+        "help.widgetStep5": ("Tap the arrow on the card to switch to the next word right now.", "Нажмите стрелку на карточке, чтобы сразу переключить слово."),
+        "help.widgetStep6": ("The card lives up to 8 hours; then turn it on again. While the card is on, the app runs silently in the background.", "Карточка живёт до 8 часов, затем включите её снова. Пока карточка включена, приложение работает в фоне без звука."),
 
         // Помощь: учёба
         "help.studyHeader": ("How to study", "Как учить слова"),
@@ -97,15 +99,15 @@ enum LocalizationExtra {
 
         // Помощь: проблемы с виджетом
         "help.troubleHeader": ("If words don't change", "Если слова не меняются"),
-        "help.trouble1": ("iOS decides when to update the widget: intervals under 15 minutes may be delayed.", "iOS сама решает, когда обновлять виджет: интервалы меньше 15 минут могут срабатывать с задержкой."),
-        "help.trouble2": ("Open the app → Settings → Refresh widget now.", "Откройте приложение → «Настройки» → «Обновить виджет сейчас»."),
+        "help.trouble1": ("The card changes words only while it is on and the app hasn't been force-quit. iOS may also end the card after 8 hours.", "Карточка меняет слова только пока она включена и приложение не закрыто принудительно. Ещё iOS может завершить карточку через 8 часов."),
+        "help.trouble2": ("Open Settings → Lock screen card: if the toggle is off, turn it on. The arrow on the card switches to the next word.", "Откройте «Настройки → Карточка на экране блокировки»: если тумблер выключен — включите. Стрелка на карточке переключает слово."),
         "help.trouble3": ("Check that the needed topics are enabled in Settings.", "Проверьте, что нужные тематики включены в настройках."),
-        "help.trouble4": ("The warning in Settings means the widget can't read the app's words: the signing blocks both App Group and Keychain sharing. With a free Apple ID the shared Keychain normally works — update Sideloadly and reinstall the app, then tap Refresh widget now in Settings. With a paid Apple Developer Program or Xcode signing App Groups are used instead.", "Предупреждение в настройках означает, что виджет не может прочитать слова приложения: подпись блокирует и App Group, и общий Keychain. С бесплатным Apple ID обычно работает общий Keychain — обновите Sideloadly, переустановите приложение и нажмите «Обновить виджет сейчас» в настройках. С платным Apple Developer Program или подписью через Xcode используется App Group."),
+        "help.trouble4": ("The warning in Settings means the card can't read the app's words: the signing blocks both App Group and Keychain sharing. With a free Apple ID the shared Keychain normally works — update Sideloadly and reinstall the app. With a paid Apple Developer Program or Xcode signing App Groups are used instead.", "Предупреждение в настройках означает, что карточка не может прочитать слова приложения: подпись блокирует и App Group, и общий Keychain. С бесплатным Apple ID обычно работает общий Keychain — обновите Sideloadly и переустановите приложение. С платным Apple Developer Program или подписью через Xcode используется App Group."),
 
         // Помощь: установка и срок работы
         "help.installHeader": ("Installing without a Mac", "Установка без Mac"),
         "help.install1": ("The build runs in GitHub Actions and is installed with Sideloadly on Windows. See README.md in the repository for the full step-by-step guide.", "Сборка идёт в GitHub Actions, установка — через Sideloadly на Windows. Полная пошаговая инструкция — в файле README.md репозитория."),
-        "help.install2": ("After installing, open the app, add words on the Words tab (or import a file on the Import tab) and refresh the widget in Settings.", "После установки откройте приложение, добавьте слова на вкладке «Слова» (или импортируйте файл на вкладке «Импорт») и обновите виджет в настройках."),
+        "help.install2": ("After installing, open the app, add words on the Words tab (or import a file on the Import tab) and turn on the lock screen card in Settings.", "После установки откройте приложение, добавьте слова на вкладке «Слова» (или импортируйте файл на вкладке «Импорт») и включите карточку на экране блокировки в настройках."),
         "help.expiryHeader": ("App lifetime on iPhone", "Срок работы приложения на iPhone"),
         "help.expiry": ("With a free Apple ID an app installed via Xcode works on the device for 7 days, then it must be reinstalled. With a paid Apple Developer Program — 1 year.", "С бесплатным Apple ID приложение, установленное через Xcode, работает на устройстве 7 дней, затем его нужно переустановить. С платным Apple Developer Program — 1 год."),
     ]

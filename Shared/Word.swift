@@ -21,18 +21,20 @@ enum AppConfig {
     static let keychainService = "learnwords.widget.snapshot.v1"
     static let keychainAccount = "snapshot"
     static let settingsKey = "learnwords.settings.v1"
-    static let widgetKind = "LockScreenWordWidget"
     static let deepLinkScheme = "learnwords"
     static let defaultTopic = "Общая"
     static let minimumIntervalSeconds = 60
+    /// Максимальный интервал показа одного слова в карточке на экране блокировки — 5 минут.
+    static let maximumIntervalSeconds = 300
+
+    /// Интервал смены слов, ограниченный допустимым диапазоном (1–5 минут).
+    static func clampedInterval(_ seconds: Int) -> Int {
+        min(max(minimumIntervalSeconds, seconds), maximumIntervalSeconds)
+    }
 
     static let intervalOptions: [IntervalOption] = [
         IntervalOption(minutes: 1),
         IntervalOption(minutes: 5),
-        IntervalOption(minutes: 15),
-        IntervalOption(minutes: 30),
-        IntervalOption(minutes: 60),
-        IntervalOption(minutes: 180),
     ]
 }
 
@@ -147,19 +149,28 @@ struct AppSettings: Codable, Equatable {
     var shuffleSeed: Int = 1
     var showTranslation: Bool = true
     /// Язык интерфейса: "en" (по умолчанию) или "ru". Хранится в настройках,
-    /// чтобы виджет тоже знал выбранный язык.
+    /// чтобы карточка на экране блокировки тоже знала выбранный язык.
     var language: String = "en"
 
-    // Оформление виджета на экране блокировки.
+    /// Карточка на экране блокировки (Live Activity) включена пользователем.
+    var liveActivityEnabled: Bool = false
+
+    // Оформление карточки на экране блокировки.
     var widgetFontSize: WidgetFontSize = .medium
     var widgetFontDesign: WidgetFontDesign = .system
     var widgetShowBorder: Bool = false
     var widgetShowBackground: Bool = false
 
+    /// Интервал смены слов с учётом ограничения «одно слово не больше 5 минут».
+    var effectiveRotationIntervalSeconds: Int {
+        AppConfig.clampedInterval(rotationIntervalSeconds)
+    }
+
     init() {}
 
     private enum CodingKeys: String, CodingKey {
         case rotationIntervalSeconds, enabledTopics, shuffle, shuffleSeed, showTranslation, language
+        case liveActivityEnabled
         case widgetFontSize, widgetFontDesign, widgetShowBorder, widgetShowBackground
     }
 
@@ -172,6 +183,7 @@ struct AppSettings: Codable, Equatable {
         shuffleSeed = try container.decodeIfPresent(Int.self, forKey: .shuffleSeed) ?? 1
         showTranslation = try container.decodeIfPresent(Bool.self, forKey: .showTranslation) ?? true
         language = try container.decodeIfPresent(String.self, forKey: .language) ?? "en"
+        liveActivityEnabled = try container.decodeIfPresent(Bool.self, forKey: .liveActivityEnabled) ?? false
         // Неизвестное значение (например, из будущей версии) откатывается к умолчанию.
         widgetFontSize = (try? container.decodeIfPresent(WidgetFontSize.self, forKey: .widgetFontSize)) ?? .medium
         widgetFontDesign = (try? container.decodeIfPresent(WidgetFontDesign.self, forKey: .widgetFontDesign)) ?? .system

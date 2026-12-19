@@ -1,230 +1,131 @@
-import WidgetKit
+import ActivityKit
+import AppIntents
 import SwiftUI
+import WidgetKit
 
-struct WordEntry: TimelineEntry {
-    let date: Date
-    let english: String
-    let translation: String
-    let isEmpty: Bool
-    // Оформление виджета (приходит из настроек приложения).
-    var fontSize: WidgetFontSize = .medium
-    var fontDesign: WidgetFontDesign = .system
-    var showBorder: Bool = false
-    var showBackground: Bool = false
-}
-
-struct WordTimelineProvider: TimelineProvider {
-    /// Максимум записей в одном таймлайне.
-    private let maxEntries = 96
-    /// Горизонт планирования — 24 часа вперёд.
-    private let horizonSeconds: TimeInterval = 24 * 60 * 60
-
-    func placeholder(in context: Context) -> WordEntry {
-        WordEntry(date: Date(), english: "serendipity", translation: "счастливая случайность", isEmpty: false)
-    }
-
-    func getSnapshot(in context: Context, completion: @escaping (WordEntry) -> Void) {
-        if context.isPreview {
-            completion(placeholder(in: context))
-            return
-        }
-        completion(makeTimelineEntries(now: Date()).first ?? placeholder(in: context))
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<WordEntry>) -> Void) {
-        let entries = makeTimelineEntries(now: Date())
-        completion(Timeline(entries: entries, policy: .atEnd))
-    }
-
-    // MARK: - Построение расписания
-
-    private func makeTimelineEntries(now: Date) -> [WordEntry] {
-        let store = WordStore.shared
-        let snapshot = store.loadWidgetSnapshot()
-        let settings = snapshot.settings
-        let words = WordStore.filterAndSort(snapshot.words, settings: settings)
-
-        guard !words.isEmpty else {
-            let hasWords = !snapshot.words.isEmpty
-            let isRussian = settings.language == "ru"
-            let title: String
-            let hint: String
-            if hasWords {
-                title = isRussian ? "Слова скрыты" : "Words hidden"
-                hint = isRussian ? "Включите тематики в приложении LearnWords" : "Enable topics in the LearnWords app"
-            } else if store.storageMode == .localOnly {
-                // Ни App Group, ни общий Keychain недоступны: виджет не может получать данные.
-                title = isRussian ? "Виджет не подключён" : "Widget not connected"
-                hint = isRussian ? "Переустановите приложение LearnWords" : "Reinstall the LearnWords app"
-            } else {
-                title = isRussian ? "Нет слов" : "No words"
-                hint = isRussian ? "Добавьте слова в приложении LearnWords" : "Add words in the LearnWords app"
-            }
-            return [WordEntry(
-                date: now,
-                english: title,
-                translation: hint,
-                isEmpty: true,
-                fontSize: settings.widgetFontSize,
-                fontDesign: settings.widgetFontDesign,
-                showBorder: settings.widgetShowBorder,
-                showBackground: settings.widgetShowBackground
-            )]
-        }
-
-        let interval = max(AppConfig.minimumIntervalSeconds, settings.rotationIntervalSeconds)
-        let currentSlot = WordRotator.slot(for: now, interval: interval)
-
-        var entries: [WordEntry] = [makeEntry(slot: currentSlot, date: now, words: words, settings: settings)]
-
-        let horizon = now.timeIntervalSince1970 + horizonSeconds
-        var slot = currentSlot + 1
-        while entries.count < maxEntries {
-            let boundary = TimeInterval(slot) * TimeInterval(interval)
-            if boundary > horizon { break }
-            entries.append(makeEntry(slot: slot, date: Date(timeIntervalSince1970: boundary), words: words, settings: settings))
-            slot += 1
-        }
-        return entries
-    }
-
-    private func makeEntry(slot: Int, date: Date, words: [Word], settings: AppSettings) -> WordEntry {
-        let index = WordRotator.wordIndex(slot: slot, count: words.count, shuffle: settings.shuffle, seed: settings.shuffleSeed)
-        let word = words[index]
-        return WordEntry(
-            date: date,
-            english: word.english,
-            translation: settings.showTranslation ? word.translationOrDefinition : "",
-            isEmpty: false,
-            fontSize: settings.widgetFontSize,
-            fontDesign: settings.widgetFontDesign,
-            showBorder: settings.widgetShowBorder,
-            showBackground: settings.widgetShowBackground
-        )
-    }
-}
-
-struct WordWidgetEntryView: View {
-    @Environment(\.widgetFamily) private var family
-    let entry: WordEntry
-
-    var body: some View {
-        content
-            .widgetURL(URL(string: "\(AppConfig.deepLinkScheme)://open"))
-            .containerBackground(for: .widget) { Color.clear }
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        switch family {
-        case .accessoryInline:
-            Text(inlineText)
-        default:
-            rectangularContent
-        }
-    }
-
-    private var inlineText: String {
-        if entry.isEmpty { return entry.english }
-        if entry.translation.isEmpty { return entry.english }
-        return "\(entry.english) — \(entry.translation)"
-    }
-
-    private var rectangularContent: some View {
-        styledContent
-            .padding(contentInset)
-            .overlay {
-                if entry.showBorder {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(Color.primary.opacity(0.55), lineWidth: 1)
-                }
-            }
-            .background {
-                if entry.showBackground {
-                    AccessoryWidgetBackground()
-                }
-            }
-    }
-
-    /// Небольшой отступ, чтобы текст не прилипал к рамке/подложке.
-    private var contentInset: CGFloat {
-        (entry.showBorder || entry.showBackground) ? 6 : 0
-    }
-
-    // MARK: - Оформление
-
-    private var wordFontSize: CGFloat {
-        switch entry.fontSize {
-        case .small: return 16
-        case .medium: return 19
-        case .large: return 23
-        }
-    }
-
-    private var translationFontSize: CGFloat {
-        switch entry.fontSize {
-        case .small: return 13
-        case .medium: return 15
-        case .large: return 18
-        }
-    }
-
-    private var fontDesignValue: Font.Design {
-        switch entry.fontDesign {
-        case .system: return .default
-        case .rounded: return .rounded
-        case .serif: return .serif
-        case .monospaced: return .monospaced
-        }
-    }
-
-    /// Концепт виджета: окно на экране блокировки всегда полуширинное,
-    /// поэтому в нём только слово и перевод (без тематики).
-    @ViewBuilder
-    private var styledContent: some View {
-        VStack(alignment: .leading, spacing: entry.fontSize == .large ? 2 : 1) {
-            if entry.isEmpty {
-                Text(entry.english)
-                    .font(.system(size: wordFontSize, weight: .semibold, design: fontDesignValue))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                Text(entry.translation)
-                    .font(.system(size: translationFontSize, design: fontDesignValue))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-            } else {
-                Text(entry.english)
-                    .font(.system(size: wordFontSize, weight: .semibold, design: fontDesignValue))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                if !entry.translation.isEmpty {
-                    Text(entry.translation)
-                        .font(.system(size: translationFontSize, design: fontDesignValue))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.7)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-struct LockScreenWordWidget: Widget {
+/// Live Activity «Карточка на экране блокировки»: слово и перевод на всю ширину.
+struct WordLiveActivity: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: AppConfig.widgetKind, provider: WordTimelineProvider()) { entry in
-            WordWidgetEntryView(entry: entry)
+        ActivityConfiguration(for: WordActivityAttributes.self) { context in
+            WordActivityLockScreenContent(state: context.state)
+                .widgetURL(URL(string: "\(AppConfig.deepLinkScheme)://open"))
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Image(systemName: "book.closed.fill")
+                        .font(.title3)
+                        .padding(.leading, 4)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    NextWordActivityButton(state: context.state)
+                        .padding(.trailing, 4)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    WordActivityTexts(
+                        state: context.state,
+                        wordSize: 20,
+                        translationSize: 14,
+                        centered: false
+                    )
+                    .padding(.horizontal, 4)
+                    .padding(.bottom, 4)
+                }
+            } compactLeading: {
+                Image(systemName: "book.closed.fill")
+            } compactTrailing: {
+                Text(context.state.english)
+                    .font(.caption2)
+                    .lineLimit(1)
+                    .frame(maxWidth: 44, alignment: .trailing)
+            } minimal: {
+                Image(systemName: "book.closed.fill")
+            }
         }
-        .configurationDisplayName("LearnWords")
-        .description("Rotating English words for the lock screen. / Английские слова на экране блокировки.")
-        .supportedFamilies([.accessoryRectangular, .accessoryInline])
     }
 }
 
 @main
 struct LearnWordsWidgetBundle: WidgetBundle {
     var body: some Widget {
-        LockScreenWordWidget()
+        WordLiveActivity()
+    }
+}
+
+/// Тексты карточки: слово и перевод с учётом размера и гарнитуры из настроек.
+private struct WordActivityTexts: View {
+    let state: WordActivityAttributes.ContentState
+    let wordSize: CGFloat
+    let translationSize: CGFloat
+    let centered: Bool
+
+    var body: some View {
+        VStack(alignment: centered ? .center : .leading, spacing: 2) {
+            Text(state.english)
+                .font(.system(size: wordSize, weight: .semibold, design: state.fontDesign.swiftUIDesign))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            if !state.translation.isEmpty {
+                Text(state.translation)
+                    .font(.system(size: translationSize, design: state.fontDesign.swiftUIDesign))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
+    }
+}
+
+/// Карточка на экране блокировки (и баннер на домашнем экране устройств без Dynamic Island).
+private struct WordActivityLockScreenContent: View {
+    let state: WordActivityAttributes.ContentState
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 14) {
+            WordActivityTexts(
+                state: state,
+                wordSize: state.fontSize.cardWordSize,
+                translationSize: state.fontSize.cardTranslationSize,
+                centered: false
+            )
+            NextWordActivityButton(state: state)
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .overlay {
+            if state.showBorder {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(Color.primary.opacity(0.35), lineWidth: 1)
+            }
+        }
+        .modifier(ActivityTintModifier(enabled: state.showBackground))
+    }
+}
+
+/// «Подложка»: затемнённая системная подложка карточки (по умолчанию — системная).
+private struct ActivityTintModifier: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.activityBackgroundTint(Color.black.opacity(0.4))
+        } else {
+            content
+        }
+    }
+}
+
+/// Кнопка «Следующее»: следующее слово по кругу, без открытия приложения.
+private struct NextWordActivityButton: View {
+    let state: WordActivityAttributes.ContentState
+
+    var body: some View {
+        Button(intent: NextWordIntent()) {
+            Image(systemName: "arrow.right.circle.fill")
+                .font(.system(size: 30))
+                .symbolRenderingMode(.hierarchical)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(state.language == "ru" ? "Следующее слово" : "Next word"))
     }
 }

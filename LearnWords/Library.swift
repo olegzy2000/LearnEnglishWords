@@ -1,7 +1,8 @@
+import ActivityKit
+import Combine
 import Foundation
-import WidgetKit
 
-/// Состояние приложения: слова, настройки и синхронизация с виджетом.
+/// Состояние приложения: слова, настройки и карточка на экране блокировки (Live Activity).
 /// Методы вызываются из UI (главный поток); модель намеренно без акторной изоляции,
 /// чтобы свободно использоваться в замыканиях SwiftUI.
 final class LibraryViewModel: ObservableObject {
@@ -10,24 +11,42 @@ final class LibraryViewModel: ObservableObject {
     @Published private(set) var storageMode: StorageMode = .appGroup
 
     private let store: WordStore
+    /// Карточка на экране блокировки (Live Activity).
+    let liveActivity = LiveActivityController()
 
     init(store: WordStore = .shared) {
         self.store = store
         if DemoMode.shouldSeedWords {
             DemoMode.seedIfNeeded(store: store)
         }
-        // Обновляем снимок для виджета при каждом запуске: в режиме общего Keychain
-        // это перекрывает устаревшие данные, оставшиеся после переустановки.
+        // Обновляем снимок для расширения-виджета при каждом запуске: в режиме общего
+        // Keychain это перекрывает устаревшие данные, оставшиеся после переустановки.
         store.refreshWidgetSnapshot()
         self.storageMode = store.storageMode
         self.words = store.loadWords()
         self.settings = store.loadSettings()
+        // Одно слово показывается не больше 5 минут: старые настройки (15–180 минут) подрезаем.
+        if self.settings.rotationIntervalSeconds > AppConfig.maximumIntervalSeconds {
+            self.settings.rotationIntervalSeconds = AppConfig.maximumIntervalSeconds
+            store.saveSettings(self.settings)
+        }
         if let demoLanguage = DemoMode.languageOverride, let language = AppLanguage(rawValue: demoLanguage) {
             // Демо-режим (скриншоты): язык меняется только в памяти, в настройки не сохраняется.
             self.settings.language = demoLanguage
             L10n.language = language
         } else {
             L10n.language = AppLanguage(rawValue: self.settings.language) ?? .en
+        }
+        liveActivity.onStopped = { [weak self] state in
+            // Пользователь смахнул карточку — выключаем тумблер. Если карточку завершила
+            // система (например, через 8 часов), тумблер остаётся включённым: карточка
+            // запустится заново при следующем открытии приложения.
+            if state == .dismissed {
+                self?.updateSettings { $0.liveActivityEnabled = false }
+            }
+        }
+        if !DemoMode.shouldSeedWords {
+            syncLiveActivity()
         }
     }
 
@@ -95,7 +114,7 @@ final class LibraryViewModel: ObservableObject {
     func importRows(_ rows: [ImportedWordRow], updateExisting: Bool) -> ImportResult {
         let result = store.merge(rows: rows, updateExisting: updateExisting)
         words = store.loadWords()
-        reloadWidgets()
+        syncLiveActivity()
         return result
     }
 
@@ -107,7 +126,7 @@ final class LibraryViewModel: ObservableObject {
         settings = updated
         store.saveSettings(updated)
         L10n.language = AppLanguage(rawValue: updated.language) ?? .en
-        reloadWidgets()
+        syncLiveActivity()
     }
 
     func setTopicEnabled(_ topic: String, enabled: Bool) {
@@ -145,13 +164,13 @@ final class LibraryViewModel: ObservableObject {
         var word = words[index]
         StudyEngine.applyAnswer(to: &word, correct: correct)
         words[index] = word
-        persistWords(reloadWidget: false)
+        persistWords(syncCard: false)
     }
 
     func toggleFavorite(_ wordID: UUID) {
         guard let index = words.firstIndex(where: { $0.id == wordID }) else { return }
         words[index].isFavorite.toggle()
-        persistWords(reloadWidget: false)
+        persistWords(syncCard: false)
     }
 
     /// Пул слов для учёбы: пустое множество тематик = все тематики.
@@ -170,16 +189,26 @@ final class LibraryViewModel: ObservableObject {
         StudyEngine.stats(for: words)
     }
 
-    // MARK: - Виджет
+    // MARK: - Карточка на экране блокировки (Live Activity)
 
-    func reloadWidgets() {
-        WidgetCenter.shared.reloadAllTimelines()
+    /// Приводит карточку в соответствие с настройками: включает/выключает её
+    /// и обновляет слово, оформление и таймер смены.
+    func syncLiveActivity() {
+        liveActivity.apply(enabled: settings.liveActivityEnabled)
+        if settings.liveActivityEnabled && !liveActivity.isRunning {
+            // Запустить не удалось (Live Activities выключены в iOS, нет слов или лимит) —
+            // сбрасываем тумблер, чтобы он не висел включённым без карточки.
+            var updated = settings
+            updated.liveActivityEnabled = false
+            settings = updated
+            store.saveSettings(updated)
+        }
     }
 
-    private func persistWords(reloadWidget: Bool = true) {
+    private func persistWords(syncCard: Bool = true) {
         store.saveWords(words)
-        if reloadWidget {
-            reloadWidgets()
+        if syncCard {
+            syncLiveActivity()
         }
     }
 }

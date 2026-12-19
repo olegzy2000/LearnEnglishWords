@@ -36,6 +36,9 @@
 		4A0000000000000000000004 /* WordRotator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000053 /* WordRotator.swift */; };
 		3A0000000000000000000019 /* KeychainSharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000054 /* KeychainSharedStore.swift */; };
 		4A0000000000000000000005 /* KeychainSharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000054 /* KeychainSharedStore.swift */; };
+		3A000000000000000000001A /* WordActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000055 /* WordActivity.swift */; };
+		3A000000000000000000001B /* LiveActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000056 /* LiveActivityController.swift */; };
+		4A0000000000000000000006 /* WordActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000055 /* WordActivity.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -91,6 +94,8 @@
 		2A0000000000000000000052 /* WordStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordStore.swift; sourceTree = "<group>"; };
 		2A0000000000000000000053 /* WordRotator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordRotator.swift; sourceTree = "<group>"; };
 		2A0000000000000000000054 /* KeychainSharedStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainSharedStore.swift; sourceTree = "<group>"; };
+		2A0000000000000000000055 /* WordActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordActivity.swift; sourceTree = "<group>"; };
+		2A0000000000000000000056 /* LiveActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityController.swift; sourceTree = "<group>"; };
 		2A0000000000000000000061 /* words_template.csv */ = {isa = PBXFileReference; lastKnownFileType = text; path = words_template.csv; sourceTree = "<group>"; };
 		2A0000000000000000000070 /* LearnWords.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LearnWords.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2A0000000000000000000071 /* LearnWordsWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LearnWordsWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -139,6 +144,7 @@
 			children = (
 				2A0000000000000000000001 /* LearnWordsApp.swift */,
 				2A0000000000000000000002 /* Library.swift */,
+				2A0000000000000000000056 /* LiveActivityController.swift */,
 				2A0000000000000000000003 /* StudyEngine.swift */,
 				2A0000000000000000000004 /* Theme.swift */,
 				2A0000000000000000000005 /* Localization.swift */,
@@ -169,6 +175,7 @@
 				2A0000000000000000000052 /* WordStore.swift */,
 				2A0000000000000000000053 /* WordRotator.swift */,
 				2A0000000000000000000054 /* KeychainSharedStore.swift */,
+				2A0000000000000000000055 /* WordActivity.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -328,6 +335,8 @@
 				3A000000000000000000000E /* WordStore.swift in Sources */,
 				3A000000000000000000000F /* WordRotator.swift in Sources */,
 				3A0000000000000000000019 /* KeychainSharedStore.swift in Sources */,
+				3A000000000000000000001A /* WordActivity.swift in Sources */,
+				3A000000000000000000001B /* LiveActivityController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -340,6 +349,7 @@
 				4A0000000000000000000003 /* WordStore.swift in Sources */,
 				4A0000000000000000000004 /* WordRotator.swift in Sources */,
 				4A0000000000000000000005 /* KeychainSharedStore.swift in Sources */,
+				4A0000000000000000000006 /* WordActivity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

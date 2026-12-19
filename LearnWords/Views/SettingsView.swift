@@ -27,6 +27,8 @@ struct SettingsView: View {
 
                 languageSection
 
+                liveActivitySection
+
                 Section {
                     Picker(L10n.t("settings.interval"), selection: intervalBinding) {
                         ForEach(AppConfig.intervalOptions) { option in
@@ -73,17 +75,6 @@ struct SettingsView: View {
                         .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
                         .brandRowBackground()
                 }
-
-                Section {
-                    Button {
-                        library.reloadWidgets()
-                    } label: {
-                        Label(L10n.t("settings.refreshWidget"), systemImage: "arrow.clockwise")
-                    }
-                    .brandRowBackground()
-                } footer: {
-                    Text(L10n.t("settings.refreshFooter"))
-                }
             }
             .brandFormBackground()
             .tint(Theme.primary)
@@ -117,7 +108,41 @@ struct SettingsView: View {
         )
     }
 
-    // MARK: - Оформление виджета
+    // MARK: - Карточка на экране блокировки (Live Activity)
+
+    @ViewBuilder
+    private var liveActivitySection: some View {
+        if library.liveActivity.isAvailable {
+            Section {
+                Toggle(L10n.t("settings.liveActivityToggle"), isOn: liveActivityBinding)
+                    .brandRowBackground()
+            } header: {
+                Text(L10n.t("settings.liveActivityHeader"))
+            } footer: {
+                Text(L10n.t("settings.liveActivityFooter"))
+            }
+        } else {
+            Section {
+                Text(L10n.t("settings.liveActivityUnavailable"))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .brandRowBackground()
+            } header: {
+                Text(L10n.t("settings.liveActivityHeader"))
+            }
+        }
+    }
+
+    private var liveActivityBinding: Binding<Bool> {
+        Binding(
+            get: { library.settings.liveActivityEnabled },
+            set: { newValue in
+                library.updateSettings { $0.liveActivityEnabled = newValue }
+            }
+        )
+    }
+
+    // MARK: - Оформление карточки
 
     private var appearanceSection: some View {
         Section {
@@ -225,15 +250,15 @@ struct SettingsView: View {
     }
 }
 
-/// Живой предпросмотр: показывает текущее слово по той же логике, что и виджет,
-/// и обратный отсчёт до смены.
+/// Живой предпросмотр: показывает текущее слово по той же логике, что и карточка
+/// на экране блокировки, и обратный отсчёт до смены.
 struct WordPreviewCard: View {
     let words: [Word]
     let settings: AppSettings
 
     var body: some View {
         TimelineView(.periodic(from: Date(), by: 1)) { context in
-            let interval = max(AppConfig.minimumIntervalSeconds, settings.rotationIntervalSeconds)
+            let interval = settings.effectiveRotationIntervalSeconds
             let slot = WordRotator.slot(for: context.date, interval: interval)
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
@@ -280,31 +305,18 @@ struct WordPreviewCard: View {
         }
     }
 
-    // MARK: - Оформление (как в виджете на экране блокировки)
+    // MARK: - Оформление (как у карточки на экране блокировки)
 
     private var displayDesign: Font.Design {
-        switch settings.widgetFontDesign {
-        case .system: return .default
-        case .rounded: return .rounded
-        case .serif: return .serif
-        case .monospaced: return .monospaced
-        }
+        settings.widgetFontDesign.swiftUIDesign
     }
 
     private var wordFontSize: CGFloat {
-        switch settings.widgetFontSize {
-        case .small: return 16
-        case .medium: return 19
-        case .large: return 23
-        }
+        settings.widgetFontSize.cardWordSize
     }
 
     private var translationFontSize: CGFloat {
-        switch settings.widgetFontSize {
-        case .small: return 13
-        case .medium: return 15
-        case .large: return 18
-        }
+        settings.widgetFontSize.cardTranslationSize
     }
 
     private func currentWord(slot: Int) -> Word {
