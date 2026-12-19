@@ -6,6 +6,20 @@ enum AppConfig {
     static let appGroupID = "group.com.learnwords.shared"
     static let suiteName = appGroupID
     static let wordsFileName = "words.json"
+
+    // Запасной общий доступ к данным виджета через Keychain (бесплатный Apple ID,
+    // когда App Group недоступен). Группы строятся в рантайме из Team ID:
+    // `<TEAM>.com.olegzy2000.learnwords.shared` и дефолтная группа виджета
+    // `<TEAM>.com.olegzy2000.learnwords.widget`.
+    /// Суффикс общей keychain-группы: `<TEAM>.<app>.<sharedKeychainName>`.
+    static let sharedKeychainName = "shared"
+    /// Суффикс bundle ID виджета (совпадает с PRODUCT_BUNDLE_IDENTIFIER таргета LearnWordsWidget).
+    static let widgetBundleIDSuffix = ".widget"
+    /// Bundle ID приложения — запасной вариант, если Bundle.main недоступен.
+    static let appBundleID = "com.olegzy2000.learnwords"
+    /// Service / account keychain-элемента со снимком данных для виджета.
+    static let keychainService = "learnwords.widget.snapshot.v1"
+    static let keychainAccount = "snapshot"
     static let settingsKey = "learnwords.settings.v1"
     static let widgetKind = "LockScreenWordWidget"
     static let deepLinkScheme = "learnwords"

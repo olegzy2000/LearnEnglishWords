@@ -48,6 +48,10 @@ struct WordTimelineProvider: TimelineProvider {
             if hasWords {
                 title = isRussian ? "Слова скрыты" : "Words hidden"
                 hint = isRussian ? "Включите тематики в приложении LearnWords" : "Enable topics in the LearnWords app"
+            } else if store.storageMode == .localOnly {
+                // Ни App Group, ни общий Keychain недоступны: виджет не может получать данные.
+                title = isRussian ? "Виджет не подключён" : "Widget not connected"
+                hint = isRussian ? "Переустановите приложение LearnWords" : "Reinstall the LearnWords app"
             } else {
                 title = isRussian ? "Нет слов" : "No words"
                 hint = isRussian ? "Добавьте слова в приложении LearnWords" : "Add words in the LearnWords app"

@@ -5,7 +5,9 @@ enum LocalizationExtra {
     static let table: [String: (en: String, ru: String)] = [
         // Настройки
         "settings.title": ("Settings", "Настройки"),
-        "settings.appGroupWarning": ("App Group is unavailable: the widget can't read words from the app. Reinstall the app via Sideloadly and refresh the widget.", "App Group недоступен: виджет не увидит слова из приложения. Переустановите приложение через Sideloadly и обновите виджет."),
+        "settings.appGroupWarning": ("Shared storage is unavailable: the widget can't read words from the app (the signing blocks both App Group and Keychain sharing). Reinstall the app via Sideloadly with a free Apple ID and refresh the widget in Settings; see Help.", "Общее хранилище недоступно: виджет не увидит слова из приложения (подпись блокирует и App Group, и общий Keychain). Переустановите приложение через Sideloadly с бесплатным Apple ID и обновите виджет в настройках; подробности — в «Помощи»."),
+        "settings.storageKeychain": ("Widget data sharing: shared Keychain (free Apple ID mode). The widget sees your words.", "Общий доступ к виджету: общий Keychain (режим бесплатного Apple ID). Виджет видит ваши слова."),
+        "settings.storageKeychainFooter": ("Keychain groups: %@", "Группы Keychain: %@"),
         "settings.languageHeader": ("Interface language", "Язык интерфейса"),
         "settings.languageFooter": ("English is used by default. The language is also used for widget messages.", "По умолчанию — английский. Язык также используется в подсказках виджета."),
         "settings.rotationHeader": ("Word rotation", "Ротация слов"),
@@ -85,7 +87,7 @@ enum LocalizationExtra {
         "help.trouble1": ("iOS decides when to update the widget: intervals under 15 minutes may be delayed.", "iOS сама решает, когда обновлять виджет: интервалы меньше 15 минут могут срабатывать с задержкой."),
         "help.trouble2": ("Open the app → Settings → Refresh widget now.", "Откройте приложение → «Настройки» → «Обновить виджет сейчас»."),
         "help.trouble3": ("Check that the needed topics are enabled in Settings.", "Проверьте, что нужные тематики включены в настройках."),
-        "help.trouble4": ("The App Group warning in Settings means the app and the widget can't share data — reinstall the app via Sideloadly and refresh the widget in Settings.", "Предупреждение про App Group в настройках означает, что приложение и виджет не видят общие данные — переустановите приложение через Sideloadly и обновите виджет в настройках."),
+        "help.trouble4": ("The warning in Settings means the widget can't read the app's words: the signing blocks both App Group and Keychain sharing. With a free Apple ID the shared Keychain normally works — update Sideloadly and reinstall the app, then tap Refresh widget now in Settings. With a paid Apple Developer Program or Xcode signing App Groups are used instead.", "Предупреждение в настройках означает, что виджет не может прочитать слова приложения: подпись блокирует и App Group, и общий Keychain. С бесплатным Apple ID обычно работает общий Keychain — обновите Sideloadly, переустановите приложение и нажмите «Обновить виджет сейчас» в настройках. С платным Apple Developer Program или подписью через Xcode используется App Group."),
 
         // Помощь: установка и срок работы
         "help.installHeader": ("Installing without a Mac", "Установка без Mac"),

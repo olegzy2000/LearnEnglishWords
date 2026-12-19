@@ -7,7 +7,16 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                if !library.isUsingAppGroup {
+                if library.storageMode == .sharedKeychain {
+                    Section {
+                        Label(L10n.t("settings.storageKeychain"), systemImage: "checkmark.seal")
+                            .foregroundStyle(Theme.textSecondary)
+                            .font(.footnote)
+                            .brandRowBackground()
+                    } footer: {
+                        Text(L10n.f("settings.storageKeychainFooter", library.sharedKeychainGroups))
+                    }
+                } else if library.storageMode == .localOnly {
                     Section {
                         Label(L10n.t("settings.appGroupWarning"), systemImage: "exclamationmark.triangle")
                             .foregroundStyle(Theme.warning)

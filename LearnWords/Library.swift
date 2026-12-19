@@ -7,7 +7,7 @@ import WidgetKit
 final class LibraryViewModel: ObservableObject {
     @Published var words: [Word] = []
     @Published var settings: AppSettings = AppSettings()
-    @Published private(set) var isUsingAppGroup: Bool = true
+    @Published private(set) var storageMode: StorageMode = .appGroup
 
     private let store: WordStore
 
@@ -16,7 +16,10 @@ final class LibraryViewModel: ObservableObject {
         if DemoMode.shouldSeedWords {
             DemoMode.seedIfNeeded(store: store)
         }
-        self.isUsingAppGroup = store.isUsingAppGroup
+        // Обновляем снимок для виджета при каждом запуске: в режиме общего Keychain
+        // это перекрывает устаревшие данные, оставшиеся после переустановки.
+        store.refreshWidgetSnapshot()
+        self.storageMode = store.storageMode
         self.words = store.loadWords()
         self.settings = store.loadSettings()
         if let demoLanguage = DemoMode.languageOverride, let language = AppLanguage(rawValue: demoLanguage) {
@@ -29,6 +32,11 @@ final class LibraryViewModel: ObservableObject {
     }
 
     // MARK: - Производные данные
+
+    /// Группы общего Keychain, вычисленные для текущей подписи (диагностика в настройках).
+    var sharedKeychainGroups: String {
+        KeychainSharedStore.shared.resolvedGroups.joined(separator: ", ")
+    }
 
     /// Все тематики, отсортированные по алфавиту.
     var topics: [String] {
