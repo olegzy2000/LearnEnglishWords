@@ -24,7 +24,6 @@ struct ImportView: View {
     var body: some View {
         NavigationStack {
             Form {
-                formatSection
                 importSection
 
                 if isImporting {
@@ -39,7 +38,7 @@ struct ImportView: View {
                 }
             }
             .brandFormBackground()
-            .tint(Theme.primary)
+            .tint(Theme.primaryMid)
             .navigationTitle(L10n.t("import.title"))
             .fileImporter(isPresented: $isFileImporterPresented, allowedContentTypes: allowedTypes) { result in
                 handleFileSelection(result)
@@ -62,19 +61,7 @@ struct ImportView: View {
 
     // MARK: - Секции
 
-    private var formatSection: some View {
-        Section {
-            Text(L10n.t("import.formatFile"))
-            Text(L10n.t("import.formatColumns"))
-                .font(.footnote.monospaced())
-            Text(L10n.t("import.formatHint"))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        } header: {
-            Text(L10n.t("import.formatHeader"))
-        }
-    }
-
+    /// На вкладке только два действия: выбрать файл и отправить шаблон CSV.
     private var importSection: some View {
         Section {
             Button {
@@ -87,10 +74,6 @@ struct ImportView: View {
                     Label(L10n.t("import.sendTemplate"), systemImage: "square.and.arrow.up")
                 }
             }
-        } header: {
-            Text(L10n.t("import.sectionHeader"))
-        } footer: {
-            Text(L10n.t("import.footer"))
         }
     }
 

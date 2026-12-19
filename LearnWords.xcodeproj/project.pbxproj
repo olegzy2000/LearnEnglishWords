@@ -24,8 +24,7 @@
 		3A000000000000000000000F /* WordRotator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000053 /* WordRotator.swift */; };
 		3A0000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000031 /* Assets.xcassets */; };
 		3A0000000000000000000011 /* LearnWordsWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000071 /* LearnWordsWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		3A0000000000000000000012 /* CloudSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000025 /* CloudSyncService.swift */; };
-		3A0000000000000000000013 /* StudyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000003 /* StudyEngine.swift */; };
+			3A0000000000000000000013 /* StudyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000003 /* StudyEngine.swift */; };
 		3A0000000000000000000014 /* StudyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000017 /* StudyView.swift */; };
 		3A0000000000000000000015 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000004 /* Theme.swift */; };
 		3A0000000000000000000016 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000005 /* Localization.swift */; };
@@ -78,7 +77,6 @@
 		2A0000000000000000000022 /* SpreadsheetImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpreadsheetImporter.swift; sourceTree = "<group>"; };
 		2A0000000000000000000023 /* XlsxReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XlsxReader.swift; sourceTree = "<group>"; };
 		2A0000000000000000000024 /* ZipReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipReader.swift; sourceTree = "<group>"; };
-		2A0000000000000000000025 /* CloudSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncService.swift; sourceTree = "<group>"; };
 		2A0000000000000000000031 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2A0000000000000000000032 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2A0000000000000000000033 /* LearnWords.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LearnWords.entitlements; sourceTree = "<group>"; };
@@ -190,7 +188,6 @@
 				2A0000000000000000000022 /* SpreadsheetImporter.swift */,
 				2A0000000000000000000023 /* XlsxReader.swift */,
 				2A0000000000000000000024 /* ZipReader.swift */,
-				2A0000000000000000000025 /* CloudSyncService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -314,7 +311,6 @@
 				3A000000000000000000000A /* SpreadsheetImporter.swift in Sources */,
 				3A000000000000000000000B /* XlsxReader.swift in Sources */,
 				3A000000000000000000000C /* ZipReader.swift in Sources */,
-				3A0000000000000000000012 /* CloudSyncService.swift in Sources */,
 				3A0000000000000000000013 /* StudyEngine.swift in Sources */,
 				3A0000000000000000000014 /* StudyView.swift in Sources */,
 				3A0000000000000000000015 /* Theme.swift in Sources */,

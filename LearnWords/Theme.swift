@@ -2,41 +2,62 @@ import SwiftUI
 import UIKit
 
 /// Дизайн-система приложения: тёмно-зелёная палитра в стиле Quizlet.
-/// Цвета автоматически адаптируются к светлой и тёмной теме.
+/// Интерфейс всегда тёмный: фон — тёмно-зелёный, основной текст — белый,
+/// поверхности набраны разными оттенками зелёного.
 enum Theme {
-    /// Основной тёмно-зелёный: кнопки, активные элементы, tab bar.
-    static let primary = dynamic(light: 0x0F4C35, dark: 0x2E9E6B)
-    /// Самый тёмный оттенок: градиенты, выбранные чипы.
-    static let primaryDark = dynamic(light: 0x0A3626, dark: 0x1F6E4B)
-    /// Средний оттенок: подписи стадий, второй акцент.
-    static let primaryMid = dynamic(light: 0x1E7A54, dark: 0x4FB98A)
+    // MARK: Фон и поверхности (оттенки тёмно-зелёного)
+
+    /// Основной тёмно-зелёный фон экранов.
+    static let background = Color(hex: 0x0B3126)
+    /// Самый тёмный оттенок: tab bar, глубокие акценты.
+    static let backgroundDeep = Color(hex: 0x07231B)
+    /// Более светлый оттенок фона: шапки, градиенты.
+    static let backgroundLight = Color(hex: 0x11463A)
+    /// Фон карточек и строк списков.
+    static let card = Color(hex: 0x123F31)
     /// Мягкая зелёная заливка: чипы, плашки, бейджи.
-    static let softFill = dynamic(light: 0xDCEFE4, dark: 0x173026)
-    /// Фон экранов.
-    static let background = dynamic(light: 0xF3F8F5, dark: 0x0E1512)
-    /// Фон карточек.
-    static let card = dynamic(light: 0xFFFFFF, dark: 0x16211C)
-    /// Тонкая обводка карточек.
-    static let border = dynamic(light: 0xDDE9E1, dark: 0x24332B)
-    /// Семантика: верно / предупреждение / ошибка.
-    static let success = dynamic(light: 0x2F9E63, dark: 0x45C486)
-    static let warning = dynamic(light: 0xD98A00, dark: 0xF0A93B)
-    static let danger = dynamic(light: 0xC0453A, dark: 0xE56A5E)
+    static let softFill = Color(hex: 0x18493A)
+    /// Тонкая обводка карточек и разделителей.
+    static let border = Color(hex: 0x1F5A47)
+
+    // MARK: Акценты
+
+    /// Основной акцент: кнопки, активные элементы, прогресс.
+    static let primary = Color(hex: 0x2E9E6B)
+    /// Глубокий акцент: выбранные чипы, градиенты.
+    static let primaryDark = Color(hex: 0x1B5E45)
+    /// Светло-мятный акцент: подписи и иконки на тёмном фоне.
+    static let primaryMid = Color(hex: 0x6FD3A3)
+
+    // MARK: Текст
+
+    /// Основной цвет текста — белый.
+    static let textPrimary = Color.white
+    /// Второстепенный текст.
+    static let textSecondary = Color.white.opacity(0.72)
+    /// Подсказки и третичный текст.
+    static let textTertiary = Color.white.opacity(0.5)
+
+    // MARK: Семантика
+
+    /// Верно / предупреждение / ошибка.
+    static let success = Color(hex: 0x4FC98A)
+    static let warning = Color(hex: 0xF2B24C)
+    static let danger = Color(hex: 0xE8705F)
     /// Звёздочка избранного.
-    static let star = Color(red: 0.96, green: 0.72, blue: 0.1)
+    static let star = Color(hex: 0xF5B81A)
 
     /// Градиент для «геройских» карточек (сводка, иконка).
     static let heroGradient = LinearGradient(
-        colors: [primaryMid, primaryDark],
+        colors: [Color(hex: 0x1E7A55), Color(hex: 0x0F4C35)],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
+}
 
-    /// Цвет, который сам переключается между светлым и тёмным вариантом.
-    static func dynamic(light: UInt32, dark: UInt32) -> Color {
-        Color(UIColor { traits in
-            traits.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light)
-        })
+extension Color {
+    init(hex: UInt32) {
+        self.init(uiColor: UIColor(hex: hex))
     }
 }
 
@@ -74,7 +95,7 @@ struct PrimaryButtonStyle: ButtonStyle {
 
 /// Второстепенная кнопка: мягкая заливка, цветной текст.
 struct SoftButtonStyle: ButtonStyle {
-    var color: Color = Theme.primary
+    var color: Color = .white
     var fill: Color = Theme.softFill
 
     func makeBody(configuration: Configuration) -> some View {
@@ -104,19 +125,22 @@ extension View {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .stroke(Theme.border, lineWidth: 1)
             )
-            .shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: 4)
+            .shadow(color: Color.black.opacity(0.25), radius: 10, x: 0, y: 4)
     }
 
-    /// Фон экрана.
+    /// Фон экрана: тёмно-зелёный.
     func screenBackground() -> some View {
         self.background(Theme.background.ignoresSafeArea())
     }
 
-    /// Стилизованный фон для Form/List: наш цвет вместо системного серого.
+    /// Стилизованный фон для Form/List: тёмно-зелёный экран и строки-карточки
+    /// более светлого зелёного оттенка вместо системного серого.
     func brandFormBackground() -> some View {
         self
             .scrollContentBackground(.hidden)
             .background(Theme.background.ignoresSafeArea())
+            .listRowBackground(Theme.card)
+            .listRowSeparatorTint(Theme.border)
     }
 }
 
@@ -132,8 +156,8 @@ struct ChipLabel: View {
             .font(.system(.subheadline, design: .rounded).weight(.semibold))
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(isOn ? Theme.primaryDark : Theme.softFill)
-            .foregroundStyle(isOn ? Color.white : Theme.primary)
+            .background(isOn ? Theme.primary : Theme.softFill)
+            .foregroundStyle(Color.white)
             .clipShape(Capsule())
     }
 }
@@ -160,7 +184,7 @@ struct BrandProgressBar: View {
 /// Круглая иконка на мягкой подложке (для пустых состояний и заголовков).
 struct IconBadge: View {
     let systemName: String
-    var color: Color = Theme.primary
+    var color: Color = Theme.primaryMid
     var size: CGFloat = 44
 
     var body: some View {

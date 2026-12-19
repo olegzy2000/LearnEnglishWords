@@ -113,6 +113,7 @@ struct WordsView: View {
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(Theme.background.ignoresSafeArea())
+        .listRowSeparatorTint(Theme.border)
         .safeAreaInset(edge: .top, spacing: 0) {
             header
         }

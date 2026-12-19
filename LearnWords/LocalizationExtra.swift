@@ -5,7 +5,7 @@ enum LocalizationExtra {
     static let table: [String: (en: String, ru: String)] = [
         // Настройки
         "settings.title": ("Settings", "Настройки"),
-        "settings.appGroupWarning": ("App Group is unavailable: the widget can't read words directly. Set up Cloud sync below (see README).", "App Group недоступен: виджет не увидит слова напрямую. Настройте «Облачную синхронизацию» ниже (см. README)."),
+        "settings.appGroupWarning": ("App Group is unavailable: the widget can't read words from the app. Reinstall the app via Sideloadly and refresh the widget.", "App Group недоступен: виджет не увидит слова из приложения. Переустановите приложение через Sideloadly и обновите виджет."),
         "settings.languageHeader": ("Interface language", "Язык интерфейса"),
         "settings.languageFooter": ("English is used by default. The language is also used for widget messages.", "По умолчанию — английский. Язык также используется в подсказках виджета."),
         "settings.rotationHeader": ("Word rotation", "Ротация слов"),
@@ -26,34 +26,10 @@ enum LocalizationExtra {
         "preview.noActiveHint": ("Add words or enable topics above.", "Добавьте слова или включите тематики выше."),
         "preview.nextIn": ("Next word in %@", "Следующее слово через %@"),
 
-        // Облачная синхронизация
-        "cloud.header": ("Cloud sync", "Облачная синхронизация"),
-        "cloud.notConfigured": ("AppConfig.cloudSyncURLString is empty in Shared/Word.swift — the widget can't download words from the cloud. See README.", "В Shared/Word.swift не заполнен AppConfig.cloudSyncURLString — виджет не сможет скачать слова из облака. Инструкция в README."),
-        "cloud.repo": ("GitHub repository (user/repo)", "Репозиторий GitHub (логин/репозиторий)"),
-        "cloud.branch": ("Branch", "Ветка"),
-        "cloud.path": ("File path", "Путь к файлу"),
-        "cloud.token": ("GitHub token (fine-grained, Contents: Read and write)", "Токен GitHub (fine-grained, Contents: Read and write)"),
-        "cloud.upload": ("Upload words and settings to cloud", "Выгрузить слова и настройки в облако"),
-        "cloud.uploading": ("Uploading…", "Выгружаю…"),
-        "cloud.footer": ("Only needed if App Group is unavailable (free Apple ID). The app uploads words to your public GitHub repository, and the widget downloads them by the link from AppConfig.cloudSyncURLString. The token is stored on this device only.", "Нужна только если App Group недоступен (бесплатный Apple ID). Приложение выгружает слова в ваш публичный репозиторий GitHub, виджет скачивает их по ссылке из AppConfig.cloudSyncURLString. Токен хранится только на устройстве."),
-        "cloud.alertTitle": ("Sync", "Синхронизация"),
-        "cloud.uploaded": ("Uploaded %d words. The widget will update within a few minutes (check your lock screen).", "Выгружено слов: %d. Виджет обновится в ближайшие минуты (проверьте экран блокировки)."),
-        "cloud.errNotConfigured": ("Fill in the GitHub repository, branch, path and token.", "Заполните репозиторий, ветку, путь и токен GitHub."),
-        "cloud.errEncoding": ("Could not prepare data for upload.", "Не удалось подготовить данные для выгрузки."),
-        "cloud.errInvalidResponse": ("GitHub returned an unexpected response.", "GitHub вернул неожиданный ответ."),
-        "cloud.errServer": ("GitHub API: error %d. %@", "GitHub API: ошибка %d. %@"),
-        "cloud.errServerShort": ("GitHub API: error %d.", "GitHub API: ошибка %d."),
-
         // Импорт
         "import.title": ("Import", "Импорт"),
-        "import.formatHeader": ("File format", "Формат файла"),
-        "import.formatFile": ("Excel (.xlsx) or CSV/TSV file. The first row contains column headers:", "Файл Excel (.xlsx) или CSV/TSV. Первая строка — заголовки столбцов:"),
-        "import.formatColumns": ("Topic | Word | Definition | Translation | Example | ExampleTranslation", "Тематика | Английское слово | Definition | Перевод | Пример | Перевод примера"),
-        "import.formatHint": ("Only Word and at least one of Definition or Translation are required. Russian headers also work: Тематика, Слово, Определение, Перевод, Пример. If the workbook has several sheets, the Words sheet or the first one is used.", "Обязательны «Английское слово» и хотя бы одно из «Definition» (определение) или «Перевод». Заголовки можно писать и по-русски: Тематика, Слово, Определение, Перевод, Пример. Если в книге несколько листов, берётся лист «Words» или первый лист."),
-        "import.sectionHeader": ("Import from file", "Импорт из файла"),
         "import.chooseFile": ("Choose file…", "Выбрать файл…"),
         "import.sendTemplate": ("Send CSV template", "Отправить шаблон CSV"),
-        "import.footer": ("The CSV template can be opened in Excel, Numbers or Google Sheets, filled in, and saved as .xlsx or .csv.", "Шаблон CSV можно открыть в Excel, Numbers или Google Таблицах, заполнить и сохранить как .xlsx или .csv."),
         "import.reading": ("Reading file…", "Читаю файл…"),
         "import.errorTitle": ("Import error", "Ошибка импорта"),
         "import.doneTitle": ("Done", "Готово"),
@@ -105,12 +81,12 @@ enum LocalizationExtra {
         "help.trouble1": ("iOS decides when to update the widget: intervals under 15 minutes may be delayed.", "iOS сама решает, когда обновлять виджет: интервалы меньше 15 минут могут срабатывать с задержкой."),
         "help.trouble2": ("Open the app → Settings → Refresh widget now.", "Откройте приложение → «Настройки» → «Обновить виджет сейчас»."),
         "help.trouble3": ("Check that the needed topics are enabled in Settings.", "Проверьте, что нужные тематики включены в настройках."),
-        "help.trouble4": ("The App Group warning in Settings means the app and the widget can't share data — rebuild the app with correct entitlements or use Cloud sync.", "Предупреждение про App Group в настройках означает, что приложение и виджет не видят общие данные — пересоберите приложение с правильными entitlements или используйте облачную синхронизацию."),
+        "help.trouble4": ("The App Group warning in Settings means the app and the widget can't share data — reinstall the app via Sideloadly and refresh the widget in Settings.", "Предупреждение про App Group в настройках означает, что приложение и виджет не видят общие данные — переустановите приложение через Sideloadly и обновите виджет в настройках."),
 
         // Помощь: установка и срок работы
         "help.installHeader": ("Installing without a Mac", "Установка без Mac"),
         "help.install1": ("The build runs in GitHub Actions and is installed with Sideloadly on Windows. See README.md in the repository for the full step-by-step guide.", "Сборка идёт в GitHub Actions, установка — через Sideloadly на Windows. Полная пошаговая инструкция — в файле README.md репозитория."),
-        "help.install2": ("If App Group is unavailable (free Apple ID), fill in Cloud sync on the Settings tab — the widget will take words from your GitHub repository.", "Если App Group недоступен (бесплатный Apple ID), заполните «Облачную синхронизацию» на вкладке «Настройки» — виджет будет брать слова из вашего репозитория GitHub."),
+        "help.install2": ("After installing, open the app, add words on the Words tab (or import a file on the Import tab) and refresh the widget in Settings.", "После установки откройте приложение, добавьте слова на вкладке «Слова» (или импортируйте файл на вкладке «Импорт») и обновите виджет в настройках."),
         "help.expiryHeader": ("App lifetime on iPhone", "Срок работы приложения на iPhone"),
         "help.expiry": ("With a free Apple ID an app installed via Xcode works on the device for 7 days, then it must be reinstalled. With a paid Apple Developer Program — 1 year.", "С бесплатным Apple ID приложение, установленное через Xcode, работает на устройстве 7 дней, затем его нужно переустановить. С платным Apple Developer Program — 1 год."),
     ]

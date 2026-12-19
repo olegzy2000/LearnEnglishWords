@@ -183,14 +183,14 @@ struct FlashcardsView: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(Theme.softFill)
-                    .foregroundStyle(Theme.primary)
+                    .foregroundStyle(.white)
                     .clipShape(Capsule())
                 Spacer()
                 cardIconButton(systemName: word.isFavorite ? "star.fill" : "star",
-                               color: word.isFavorite ? Theme.star : Theme.primary) {
+                               color: word.isFavorite ? Theme.star : Theme.primaryMid) {
                     library.toggleFavorite(word.id)
                 }
-                cardIconButton(systemName: "speaker.wave.2.fill", color: Theme.primary) {
+                cardIconButton(systemName: "speaker.wave.2.fill", color: Theme.primaryMid) {
                     SpeechService.shared.speak(word.english)
                 }
             }
@@ -271,7 +271,7 @@ struct FlashcardsView: View {
         case .translation:
             if !isFirst { stageDivider }
             VStack(spacing: 8) {
-                stageLabel(L10n.t("card.translationLabel"), color: Theme.primary)
+                stageLabel(L10n.t("card.translationLabel"), color: Theme.primaryMid)
                 Text(word.translation)
                     .font(.system(size: 22, weight: .bold, design: .rounded))
                     .multilineTextAlignment(.center)
@@ -625,7 +625,7 @@ struct QuizView: View {
         var background = Theme.card
         var border = Theme.border
         var badgeFill = Theme.softFill
-        var badgeText: Color = Theme.primary
+        var badgeText: Color = .white
         if revealed {
             if isCorrect {
                 background = Theme.success.opacity(0.14)
@@ -763,7 +763,7 @@ struct StudyProgressView: View {
                     statCard(title: L10n.t("progress.new"), value: "\(stats.newCount)", icon: "sparkles", color: Theme.primaryMid)
                     statCard(title: L10n.t("progress.due"), value: "\(stats.dueCount)", icon: "arrow.clockwise", color: Theme.warning)
                     statCard(title: L10n.t("progress.learned"), value: "\(stats.learnedCount)", icon: "checkmark.seal.fill", color: Theme.success)
-                    statCard(title: L10n.t("progress.accuracy"), value: "\(stats.accuracy)%", icon: "target", color: Theme.primaryDark)
+                    statCard(title: L10n.t("progress.accuracy"), value: "\(stats.accuracy)%", icon: "target", color: Theme.primaryMid)
                     statCard(title: L10n.t("progress.favorites"), value: "\(stats.favoriteCount)", icon: "star.fill", color: Theme.star)
                 }
 

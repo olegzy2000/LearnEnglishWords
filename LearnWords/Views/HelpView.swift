@@ -80,7 +80,7 @@ private struct HelpStep: View {
         HStack(alignment: .top, spacing: 10) {
             Text("\(number)")
                 .font(.caption.bold())
-                .foregroundStyle(Theme.primary)
+                .foregroundStyle(.white)
                 .frame(width: 22, height: 22)
                 .background(Theme.softFill)
                 .clipShape(Circle())

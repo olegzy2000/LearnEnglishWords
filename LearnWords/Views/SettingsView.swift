@@ -17,8 +17,6 @@ struct SettingsView: View {
 
                 languageSection
 
-                CloudSyncSection()
-
                 Section {
                     Picker(L10n.t("settings.interval"), selection: intervalBinding) {
                         ForEach(AppConfig.intervalOptions) { option in
@@ -68,7 +66,7 @@ struct SettingsView: View {
                 }
             }
             .brandFormBackground()
-            .tint(Theme.primary)
+            .tint(Theme.primaryMid)
             .navigationTitle(L10n.t("settings.title"))
         }
     }
@@ -196,84 +194,5 @@ struct WordPreviewCard: View {
         let minutes = remaining / 60
         let seconds = remaining % 60
         return String(format: "%02d:%02d", minutes, seconds)
-    }
-}
-
-/// Секция настроек облачной синхронизации: запасной канал «приложение → виджет»
-/// для случая, когда App Group недоступен (бесплатный Apple ID, установка без Mac).
-struct CloudSyncSection: View {
-    @EnvironmentObject private var library: LibraryViewModel
-
-    @State private var config: CloudSyncConfig = CloudSyncConfig.load()
-    @State private var isUploading = false
-    @State private var uploadMessage: String?
-
-    private var isCloudURLConfigured: Bool {
-        !AppConfig.cloudSyncURLString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    var body: some View {
-        Section {
-            if !isCloudURLConfigured {
-                Label(L10n.t("cloud.notConfigured"), systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(Theme.warning)
-                    .font(.footnote)
-            }
-            TextField(L10n.t("cloud.repo"), text: $config.repository)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            TextField(L10n.t("cloud.branch"), text: $config.branch)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            TextField(L10n.t("cloud.path"), text: $config.path)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            SecureField(L10n.t("cloud.token"), text: $config.token)
-            Button {
-                upload()
-            } label: {
-                if isUploading {
-                    HStack {
-                        ProgressView()
-                        Text(L10n.t("cloud.uploading"))
-                    }
-                } else {
-                    Label(L10n.t("cloud.upload"), systemImage: "icloud.and.arrow.up")
-                }
-            }
-            .disabled(isUploading)
-        } header: {
-            Text(L10n.t("cloud.header"))
-        } footer: {
-            Text(L10n.t("cloud.footer"))
-        }
-        .alert(L10n.t("cloud.alertTitle"), isPresented: messageBinding) {
-            Button(L10n.t("common.ok"), role: .cancel) { uploadMessage = nil }
-        } message: {
-            Text(uploadMessage ?? "")
-        }
-    }
-
-    private var messageBinding: Binding<Bool> {
-        Binding(
-            get: { uploadMessage != nil },
-            set: { if !$0 { uploadMessage = nil } }
-        )
-    }
-
-    private func upload() {
-        config.save()
-        isUploading = true
-        Task { @MainActor in
-            let snapshot = SyncSnapshot(words: library.words, settings: library.settings)
-            do {
-                try await CloudSyncService.upload(snapshot: snapshot, config: config)
-                library.reloadWidgets()
-                uploadMessage = L10n.f("cloud.uploaded", snapshot.words.count)
-            } catch {
-                uploadMessage = error.localizedDescription
-            }
-            isUploading = false
-        }
     }
 }
