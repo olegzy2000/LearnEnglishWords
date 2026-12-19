@@ -145,24 +145,22 @@ Mac не нужен: IPA собирается в облаке GitHub Actions, а
 
 Понадобится: Windows-ПК, кабель USB-C (или Wi‑Fi после первой установки), iPhone 16, бесплатный Apple ID (Apple Account), аккаунт GitHub.
 
-### Шаг 1. Загрузите проект в GitHub
+### Шаг 1. Репозиторий GitHub
 
-1. Создайте на GitHub новый **публичный** репозиторий (например, `learnwords`).
-2. Загрузите в него файлы проекта (в веб-интерфейсе: **Add file → Upload files**, либо GitHub Desktop): папки `LearnWords`, `LearnWordsWidget`, `Shared`, `Templates`, `.github`, `LearnWords.xcodeproj`, `README.md`.
+Проект уже в репозитории `olegzy2000/LearnEnglishWords` (ветка `master`). Если делаете свою копию — создайте репозиторий и загрузите в него папки `LearnWords`, `LearnWordsWidget`, `Shared`, `Templates`, `.github`, `LearnWords.xcodeproj`, `README.md` (Add file → Upload files или GitHub Desktop).
 
-### Шаг 2. Впишите свои идентификаторы и ссылку синхронизации
+> **Видимость репозитория.** Виджет скачивает `words_sync.json` по raw-ссылке без авторизации, поэтому репозиторий должен быть **публичным**: Settings → General → Danger Zone → Change visibility → Make public. Если хотите оставить его приватным — впишите токен GitHub (fine-grained, Contents: Read and write) в `Shared/Word.swift` → `AppConfig.cloudSyncTokenString`: виджет сам переключится на API-ссылку GitHub.
 
-Отредактируйте файлы на GitHub (значок карандаша) или локально и запушьте:
+### Шаг 2. Идентификаторы и ссылка синхронизации (уже прописаны)
 
-1. `LearnWords.xcodeproj/project.pbxproj` — найдите `PRODUCT_BUNDLE_IDENTIFIER` (две строки) и замените на свои:
-   - `com.example.learnwords` → `com.<ваш_ник>.learnwords`
-   - `com.example.learnwords.widget` → `com.<ваш_ник>.learnwords.widget`
-2. `Shared/Word.swift` — в `AppConfig` заполните ссылку на файл синхронизации:
-   ```swift
-   static let cloudSyncURLString = "https://raw.githubusercontent.com/<логин>/learnwords/main/LearnWordsSync/words_sync.json"
-   ```
-   Ветка — `main`, имя репозитория — ваше. Файл `words_sync.json` создаст само приложение при первой выгрузке.
-3. App Group можно не менять: без платного аккаунта она всё равно не сработает, а приложение и виджет используют облачный канал.
+В репозитории уже настроено: Bundle ID `com.olegzy2000.learnwords` / `com.olegzy2000.learnwords.widget`, ссылка `https://raw.githubusercontent.com/olegzy2000/LearnEnglishWords/master/LearnWordsSync/words_sync.json`, ветка `master`.
+
+Если меняете логин/имя репозитория — поправьте:
+1. `LearnWords.xcodeproj/project.pbxproj` — `PRODUCT_BUNDLE_IDENTIFIER` (2 строки, у виджета обязателен суффикс `.widget`);
+2. `Shared/Word.swift` — `AppConfig.cloudSyncURLString` (ветка в ссылке — ваша);
+3. секцию «Облачная синхронизация» в приложении (репозиторий/ветка/путь).
+
+App Group можно не менять: без платного аккаунта она всё равно не сработает, а приложение и виджет используют облачный канал.
 
 ### Шаг 3. Соберите IPA в GitHub Actions
 
@@ -183,8 +181,8 @@ Mac не нужен: IPA собирается в облаке GitHub Actions, а
 1. Откройте «Слова» на iPhone, добавьте слова вручную или импортируйте Excel (вкладка «Импорт»).
 2. Создайте токен GitHub: **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Repository access — только ваш репозиторий; Permissions → **Contents: Read and write**.
 3. В приложении: **Настройки → Облачная синхронизация**:
-   - репозиторий: `<логин>/learnwords`;
-   - ветка: `main`;
+   - репозиторий: `olegzy2000/LearnEnglishWords`;
+   - ветка: `master`;
    - путь: `LearnWordsSync/words_sync.json`;
    - токен: вставьте созданный токен;
    - нажмите **«Выгрузить слова и настройки в облако»** — появится сообщение «Выгружено слов: N».

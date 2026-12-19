@@ -14,10 +14,15 @@ enum AppConfig {
 
     /// Запасной канал синхронизации «приложение → виджет» без App Group
     /// (нужен для бесплатного Apple ID, когда App Groups недоступна).
-    /// Raw-ссылка на файл words_sync.json в вашем публичном репозитории GitHub:
+    /// Raw-ссылка на файл words_sync.json в вашем репозитории GitHub:
     /// https://raw.githubusercontent.com/<логин>/<репозиторий>/<ветка>/LearnWordsSync/words_sync.json
     /// Пустая строка — облачная синхронизация выключена.
-    static let cloudSyncURLString = ""
+    static let cloudSyncURLString = "https://raw.githubusercontent.com/olegzy2000/LearnEnglishWords/master/LearnWordsSync/words_sync.json"
+
+    /// Токен GitHub (fine-grained, Contents: Read and write) — нужен только если
+    /// репозиторий ПРИВАТНЫЙ. При заполненном токене виджет автоматически скачивает
+    /// файл через API GitHub. Если репозиторий публичный — оставьте пустым.
+    static let cloudSyncTokenString = ""
 
     static let intervalOptions: [IntervalOption] = [
         IntervalOption(minutes: 1, title: "Каждую минуту"),

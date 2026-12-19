@@ -109,12 +109,9 @@ final class WordStore {
                 return SyncSnapshot(words: words, settings: loadSettings())
             }
         }
-        if let url = cloudSyncURL {
-            let fetchURL = WordStore.cacheBustedURL(url)
-            if let downloaded = WordStore.downloadSnapshot(from: fetchURL) {
-                saveCachedSnapshot(downloaded)
-                return downloaded
-            }
+        if let url = cloudSyncURL, let downloaded = WordStore.fetchSnapshot(from: url) {
+            saveCachedSnapshot(downloaded)
+            return downloaded
         }
         if let cached = loadCachedSnapshot() {
             return cached
@@ -133,20 +130,45 @@ final class WordStore {
         return try? JSONDecoder().decode(SyncSnapshot.self, from: data)
     }
 
-    /// Добавляет меняющийся параметр, чтобы обойти кэш CDN GitHub (5 минут).
-    static func cacheBustedURL(_ url: URL, now: Date = Date()) -> URL {
-        let stamp = Int(now.timeIntervalSince1970 / 60)
-        let separator = url.query == nil ? "?" : "&"
-        return URL(string: url.absoluteString + separator + "v=\(stamp)") ?? url
+    /// Превращает raw-ссылку GitHub в API-ссылку (нужно для приватного репозитория).
+    static func apiURL(fromRawURL url: URL) -> URL? {
+        guard url.host == "raw.githubusercontent.com" else { return nil }
+        let parts = url.path.split(separator: "/").map(String.init)
+        guard parts.count >= 4 else { return nil }
+        let user = parts[0]
+        let repo = parts[1]
+        let branch = parts[2]
+        let filePath = parts[3...].joined(separator: "/")
+        return URL(string: "https://api.github.com/repos/\(user)/\(repo)/contents/\(filePath)?ref=\(branch)")
+    }
+
+    /// Скачивание снимка: raw-ссылка для публичного репозитория либо API GitHub
+    /// с токеном (AppConfig.cloudSyncTokenString) для приватного.
+    /// К запросу добавляется параметр против кэша CDN GitHub (5 минут).
+    static func fetchSnapshot(from url: URL) -> SyncSnapshot? {
+        let token = AppConfig.cloudSyncTokenString.trimmingCharacters(in: .whitespacesAndNewlines)
+        var targetURL = url
+        if !token.isEmpty, let apiURL = apiURL(fromRawURL: url) {
+            targetURL = apiURL
+        }
+        let stamp = Int(Date().timeIntervalSince1970 / 60)
+        let separator = targetURL.query == nil ? "?" : "&"
+        targetURL = URL(string: targetURL.absoluteString + separator + "v=\(stamp)") ?? targetURL
+        return downloadSnapshot(from: targetURL, token: token.isEmpty ? nil : token)
     }
 
     /// Синхронное скачивание снимка (виджет не поддерживает async в TimelineProvider).
     /// Ограничено таймаутом: при недоступности сети возвращает nil, и используется кэш.
-    static func downloadSnapshot(from url: URL, timeout: TimeInterval = 6) -> SyncSnapshot? {
+    static func downloadSnapshot(from url: URL, token: String?, timeout: TimeInterval = 6) -> SyncSnapshot? {
         var request = URLRequest(url: url)
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.timeoutInterval = timeout
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        if let token {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.setValue("application/vnd.github.raw", forHTTPHeaderField: "Accept")
+            request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
+        }
         let box = SnapshotBox()
         let semaphore = DispatchSemaphore(value: 0)
         let task = URLSession.shared.dataTask(with: request) { data, _, _ in
