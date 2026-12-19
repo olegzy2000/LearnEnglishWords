@@ -134,8 +134,6 @@ struct SettingsView: View {
                 }
             }
             .brandRowBackground()
-            Toggle(L10n.t("settings.widgetShowTopic"), isOn: showTopicBinding)
-                .brandRowBackground()
             Toggle(L10n.t("settings.widgetShowBorder"), isOn: showBorderBinding)
                 .brandRowBackground()
             Toggle(L10n.t("settings.widgetShowBackground"), isOn: showBackgroundBinding)
@@ -175,13 +173,6 @@ struct SettingsView: View {
         Binding(
             get: { library.settings.widgetFontDesign },
             set: { newValue in library.updateSettings { $0.widgetFontDesign = newValue } }
-        )
-    }
-
-    private var showTopicBinding: Binding<Bool> {
-        Binding(
-            get: { library.settings.widgetShowTopic },
-            set: { newValue in library.updateSettings { $0.widgetShowTopic = newValue } }
         )
     }
 
@@ -251,11 +242,6 @@ struct WordPreviewCard: View {
                     Text(context.date, style: .time)
                         .font(.caption)
                     Spacer()
-                    if !words.isEmpty, settings.widgetShowTopic {
-                        Text(currentWord(slot: slot).topic)
-                            .font(.system(size: topicFontSize, weight: .medium, design: displayDesign))
-                            .foregroundStyle(.secondary)
-                    }
                 }
                 .foregroundStyle(.secondary)
 
@@ -307,25 +293,17 @@ struct WordPreviewCard: View {
 
     private var wordFontSize: CGFloat {
         switch settings.widgetFontSize {
-        case .small: return 15
-        case .medium: return 17
-        case .large: return 21
+        case .small: return 16
+        case .medium: return 19
+        case .large: return 23
         }
     }
 
     private var translationFontSize: CGFloat {
         switch settings.widgetFontSize {
-        case .small: return 12
-        case .medium: return 14
-        case .large: return 16
-        }
-    }
-
-    private var topicFontSize: CGFloat {
-        switch settings.widgetFontSize {
-        case .small: return 10
-        case .medium: return 11
-        case .large: return 12
+        case .small: return 13
+        case .medium: return 15
+        case .large: return 18
         }
     }
 

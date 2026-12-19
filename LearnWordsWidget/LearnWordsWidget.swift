@@ -5,12 +5,10 @@ struct WordEntry: TimelineEntry {
     let date: Date
     let english: String
     let translation: String
-    let topic: String
     let isEmpty: Bool
     // Оформление виджета (приходит из настроек приложения).
     var fontSize: WidgetFontSize = .medium
     var fontDesign: WidgetFontDesign = .system
-    var showTopic: Bool = true
     var showBorder: Bool = false
     var showBackground: Bool = false
 }
@@ -22,7 +20,7 @@ struct WordTimelineProvider: TimelineProvider {
     private let horizonSeconds: TimeInterval = 24 * 60 * 60
 
     func placeholder(in context: Context) -> WordEntry {
-        WordEntry(date: Date(), english: "serendipity", translation: "счастливая случайность", topic: "Общая", isEmpty: false)
+        WordEntry(date: Date(), english: "serendipity", translation: "счастливая случайность", isEmpty: false)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (WordEntry) -> Void) {
@@ -66,11 +64,9 @@ struct WordTimelineProvider: TimelineProvider {
                 date: now,
                 english: title,
                 translation: hint,
-                topic: "",
                 isEmpty: true,
                 fontSize: settings.widgetFontSize,
                 fontDesign: settings.widgetFontDesign,
-                showTopic: false,
                 showBorder: settings.widgetShowBorder,
                 showBackground: settings.widgetShowBackground
             )]
@@ -99,11 +95,9 @@ struct WordTimelineProvider: TimelineProvider {
             date: date,
             english: word.english,
             translation: settings.showTranslation ? word.translationOrDefinition : "",
-            topic: word.topic,
             isEmpty: false,
             fontSize: settings.widgetFontSize,
             fontDesign: settings.widgetFontDesign,
-            showTopic: settings.widgetShowTopic,
             showBorder: settings.widgetShowBorder,
             showBackground: settings.widgetShowBackground
         )
@@ -161,25 +155,17 @@ struct WordWidgetEntryView: View {
 
     private var wordFontSize: CGFloat {
         switch entry.fontSize {
-        case .small: return 15
-        case .medium: return 17
-        case .large: return 21
+        case .small: return 16
+        case .medium: return 19
+        case .large: return 23
         }
     }
 
     private var translationFontSize: CGFloat {
         switch entry.fontSize {
-        case .small: return 12
-        case .medium: return 14
-        case .large: return 16
-        }
-    }
-
-    private var topicFontSize: CGFloat {
-        switch entry.fontSize {
-        case .small: return 10
-        case .medium: return 11
-        case .large: return 12
+        case .small: return 13
+        case .medium: return 15
+        case .large: return 18
         }
     }
 
@@ -192,6 +178,8 @@ struct WordWidgetEntryView: View {
         }
     }
 
+    /// Концепт виджета: окно на экране блокировки всегда полуширинное,
+    /// поэтому в нём только слово и перевод (без тематики).
     @ViewBuilder
     private var styledContent: some View {
         VStack(alignment: .leading, spacing: entry.fontSize == .large ? 2 : 1) {
@@ -199,27 +187,17 @@ struct WordWidgetEntryView: View {
                 Text(entry.english)
                     .font(.system(size: wordFontSize, weight: .semibold, design: fontDesignValue))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.5)
                 Text(entry.translation)
                     .font(.system(size: translationFontSize, design: fontDesignValue))
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
             } else {
-                if entry.showTopic {
-                    HStack(spacing: 4) {
-                        Image(systemName: "book.closed")
-                            .font(.system(size: topicFontSize - 1, weight: .semibold))
-                        Text(entry.topic)
-                            .font(.system(size: topicFontSize, weight: .medium, design: fontDesignValue))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
                 Text(entry.english)
                     .font(.system(size: wordFontSize, weight: .semibold, design: fontDesignValue))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.5)
                 if !entry.translation.isEmpty {
                     Text(entry.translation)
                         .font(.system(size: translationFontSize, design: fontDesignValue))

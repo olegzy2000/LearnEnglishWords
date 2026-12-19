@@ -18,7 +18,6 @@ enum LocalizationExtra {
         "settings.fontDesignRounded": ("Rounded", "Округлый"),
         "settings.fontDesignSerif": ("Serif", "С засечками"),
         "settings.fontDesignMonospaced": ("Monospaced", "Моноширинный"),
-        "settings.widgetShowTopic": ("Show topic", "Показывать тематику"),
         "settings.widgetShowBorder": ("Border", "Рамка"),
         "settings.widgetShowBackground": ("Background", "Подложка"),
         "settings.appearanceFooter": ("Lock screen widgets are tinted by iOS, so colors stay monochrome, and the widget size is set by the system.", "На экране блокировки iOS тонирует виджеты — цвета монохромные, а размер окна задаёт система."),
@@ -79,7 +78,7 @@ enum LocalizationExtra {
         "help.widgetStep2": ("Touch and hold the lock screen, then tap Customize → Lock Screen. (Or: Settings → Wallpaper → Customize.)", "Зажмите палец на экране блокировки и нажмите «Настроить» → «Экран блокировки». (Либо: Настройки → Обои → Настроить.)"),
         "help.widgetStep3": ("Tap the frame under the clock — the widget list opens.", "Нажмите на рамку под часами — откроется список виджетов."),
         "help.widgetStep4": ("Find the LearnWords app in the list and choose it.", "Найдите в списке приложение LearnWords и выберите его."),
-        "help.widgetStep5": ("Choose the rectangular widget: topic, word and translation appear under the clock. The inline variant (above the clock) shows word — translation.", "Выберите прямоугольный виджет: под часами появятся тематика, слово и перевод. Строчный вариант (над часами, рядом с датой) показывает «слово — перевод»."),
+        "help.widgetStep5": ("Choose the rectangular widget: the word and its translation appear under the clock. The inline variant (above the clock) also shows word — translation.", "Выберите прямоугольный виджет: под часами появятся слово и перевод. Строчный вариант (над часами, рядом с датой) тоже показывает «слово — перевод»."),
         "help.widgetStep6": ("Tap Done. Words will change automatically on the timer from Settings.", "Нажмите «Готово». Слова будут меняться автоматически по таймеру из настроек."),
 
         // Помощь: учёба

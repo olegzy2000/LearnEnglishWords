@@ -153,7 +153,6 @@ struct AppSettings: Codable, Equatable {
     // Оформление виджета на экране блокировки.
     var widgetFontSize: WidgetFontSize = .medium
     var widgetFontDesign: WidgetFontDesign = .system
-    var widgetShowTopic: Bool = true
     var widgetShowBorder: Bool = false
     var widgetShowBackground: Bool = false
 
@@ -161,7 +160,7 @@ struct AppSettings: Codable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case rotationIntervalSeconds, enabledTopics, shuffle, shuffleSeed, showTranslation, language
-        case widgetFontSize, widgetFontDesign, widgetShowTopic, widgetShowBorder, widgetShowBackground
+        case widgetFontSize, widgetFontDesign, widgetShowBorder, widgetShowBackground
     }
 
     /// Устойчивое декодирование: старые настройки без новых полей читаются нормально.
@@ -176,7 +175,6 @@ struct AppSettings: Codable, Equatable {
         // Неизвестное значение (например, из будущей версии) откатывается к умолчанию.
         widgetFontSize = (try? container.decodeIfPresent(WidgetFontSize.self, forKey: .widgetFontSize)) ?? .medium
         widgetFontDesign = (try? container.decodeIfPresent(WidgetFontDesign.self, forKey: .widgetFontDesign)) ?? .system
-        widgetShowTopic = try container.decodeIfPresent(Bool.self, forKey: .widgetShowTopic) ?? true
         widgetShowBorder = try container.decodeIfPresent(Bool.self, forKey: .widgetShowBorder) ?? false
         widgetShowBackground = try container.decodeIfPresent(Bool.self, forKey: .widgetShowBackground) ?? false
     }
