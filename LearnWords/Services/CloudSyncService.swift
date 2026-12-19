@@ -48,16 +48,16 @@ enum CloudSyncError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            return "Заполните репозиторий, ветку, путь и токен GitHub."
+            return L10n.t("cloud.errNotConfigured")
         case .encodingFailed:
-            return "Не удалось подготовить данные для выгрузки."
+            return L10n.t("cloud.errEncoding")
         case .invalidResponse:
-            return "GitHub вернул неожиданный ответ."
+            return L10n.t("cloud.errInvalidResponse")
         case .server(let status, let message):
             if message.isEmpty {
-                return "GitHub API: ошибка \(status)."
+                return L10n.f("cloud.errServerShort", status)
             }
-            return "GitHub API: ошибка \(status). \(message)"
+            return L10n.f("cloud.errServer", status, message)
         }
     }
 }

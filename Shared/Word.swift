@@ -25,29 +25,32 @@ enum AppConfig {
     static let cloudSyncTokenString = ""
 
     static let intervalOptions: [IntervalOption] = [
-        IntervalOption(minutes: 1, title: "Каждую минуту"),
-        IntervalOption(minutes: 5, title: "Каждые 5 минут"),
-        IntervalOption(minutes: 15, title: "Каждые 15 минут"),
-        IntervalOption(minutes: 30, title: "Каждые 30 минут"),
-        IntervalOption(minutes: 60, title: "Каждый час"),
-        IntervalOption(minutes: 180, title: "Каждые 3 часа"),
+        IntervalOption(minutes: 1),
+        IntervalOption(minutes: 5),
+        IntervalOption(minutes: 15),
+        IntervalOption(minutes: 30),
+        IntervalOption(minutes: 60),
+        IntervalOption(minutes: 180),
     ]
 }
 
-/// Вариант интервала смены слов для экрана настроек.
+/// Вариант интервала смены слов для экрана настроек (подпись подставляется по языку интерфейса).
 struct IntervalOption: Identifiable, Hashable {
     let minutes: Int
-    let title: String
 
     var id: Int { minutes }
     var seconds: Int { minutes * 60 }
 }
 
-/// Одно английское слово (или фраза) с переводом, тематикой и прогрессом изучения.
+/// Одно английское слово (или фраза) с тематикой и прогрессом изучения.
+/// Структура карточки: слово → определение на простом английском → перевод на русский (опционально).
 struct Word: Identifiable, Codable, Hashable {
     var id: UUID = UUID()
     var topic: String = AppConfig.defaultTopic
     var english: String = ""
+    /// Определение на простом английском (показывается на карточке после слова).
+    var definition: String = ""
+    /// Русский перевод — необязателен.
     var translation: String = ""
     var example: String = ""
     var exampleTranslation: String = ""
@@ -66,6 +69,7 @@ struct Word: Identifiable, Codable, Hashable {
         id: UUID = UUID(),
         topic: String = AppConfig.defaultTopic,
         english: String = "",
+        definition: String = "",
         translation: String = "",
         example: String = "",
         exampleTranslation: String = "",
@@ -79,6 +83,7 @@ struct Word: Identifiable, Codable, Hashable {
         self.id = id
         self.topic = topic
         self.english = english
+        self.definition = definition
         self.translation = translation
         self.example = example
         self.exampleTranslation = exampleTranslation
@@ -90,17 +95,24 @@ struct Word: Identifiable, Codable, Hashable {
         self.wrongCount = wrongCount
     }
 
+    /// Русский перевод, а если его нет — английское определение.
+    /// Используется в виджете и строке списка.
+    var translationOrDefinition: String {
+        translation.isEmpty ? definition : translation
+    }
+
     private enum CodingKeys: String, CodingKey {
-        case id, topic, english, translation, example, exampleTranslation, createdAt
+        case id, topic, english, definition, translation, example, exampleTranslation, createdAt
         case reviewLevel, reviewDueDate, isFavorite, correctCount, wrongCount
     }
 
-    /// Устойчивое декодирование: старые файлы без полей прогресса читаются нормально.
+    /// Устойчивое декодирование: старые файлы без новых полей читаются нормально.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         self.topic = try container.decodeIfPresent(String.self, forKey: .topic) ?? AppConfig.defaultTopic
         self.english = try container.decodeIfPresent(String.self, forKey: .english) ?? ""
+        self.definition = try container.decodeIfPresent(String.self, forKey: .definition) ?? ""
         self.translation = try container.decodeIfPresent(String.self, forKey: .translation) ?? ""
         self.example = try container.decodeIfPresent(String.self, forKey: .example) ?? ""
         self.exampleTranslation = try container.decodeIfPresent(String.self, forKey: .exampleTranslation) ?? ""
@@ -122,6 +134,26 @@ struct AppSettings: Codable, Equatable {
     var shuffle: Bool = false
     var shuffleSeed: Int = 1
     var showTranslation: Bool = true
+    /// Язык интерфейса: "en" (по умолчанию) или "ru". Хранится в настройках,
+    /// чтобы виджет тоже знал выбранный язык.
+    var language: String = "en"
+
+    init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case rotationIntervalSeconds, enabledTopics, shuffle, shuffleSeed, showTranslation, language
+    }
+
+    /// Устойчивое декодирование: старые настройки без новых полей читаются нормально.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        rotationIntervalSeconds = try container.decodeIfPresent(Int.self, forKey: .rotationIntervalSeconds) ?? 900
+        enabledTopics = try container.decodeIfPresent(Set<String>.self, forKey: .enabledTopics)
+        shuffle = try container.decodeIfPresent(Bool.self, forKey: .shuffle) ?? false
+        shuffleSeed = try container.decodeIfPresent(Int.self, forKey: .shuffleSeed) ?? 1
+        showTranslation = try container.decodeIfPresent(Bool.self, forKey: .showTranslation) ?? true
+        language = try container.decodeIfPresent(String.self, forKey: .language) ?? "en"
+    }
 
     func isTopicEnabled(_ topic: String) -> Bool {
         guard let enabledTopics else { return true }
@@ -134,16 +166,18 @@ struct ImportedWordRow: Identifiable, Hashable, Sendable {
     let id: UUID
     let topic: String
     let english: String
+    let definition: String
     let translation: String
     let example: String
     let exampleTranslation: String
     /// Номер строки в файле (для сообщений об ошибках).
     let line: Int
 
-    init(topic: String, english: String, translation: String, example: String, exampleTranslation: String, line: Int) {
+    init(topic: String, english: String, definition: String = "", translation: String, example: String, exampleTranslation: String, line: Int) {
         self.id = UUID()
         self.topic = topic
         self.english = english
+        self.definition = definition
         self.translation = translation
         self.example = example
         self.exampleTranslation = exampleTranslation

@@ -9,13 +9,13 @@ enum ImportError: Error, LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .unsupportedFile:
-            return "Формат файла не поддерживается. Используйте .xlsx, .csv или .tsv."
+            return L10n.t("err.unsupported")
         case .emptyFile:
-            return "Файл пустой."
+            return L10n.t("err.empty")
         case .headerNotFound:
-            return "Не найдена строка заголовков. Первая строка должна содержать названия столбцов, например: Тематика, Английское слово, Перевод."
+            return L10n.t("err.headerNotFound")
         case .noWordsFound:
-            return "В файле не найдено ни одного корректного слова. Проверьте, что заполнены столбцы «Английское слово» и «Перевод»."
+            return L10n.t("err.noWords")
         }
     }
 }
@@ -23,6 +23,7 @@ enum ImportError: Error, LocalizedError, Equatable {
 enum ImportColumn: CaseIterable {
     case topic
     case english
+    case definition
     case translation
     case example
     case exampleTranslation
@@ -63,7 +64,9 @@ enum SpreadsheetImporter {
         if searchLimit > 0 {
             for index in 0..<searchLimit {
                 let candidate = columnMapping(for: table[index])
-                if candidate[.english] != nil && candidate[.translation] != nil {
+                let hasEnglish = candidate[.english] != nil
+                let hasAnswer = candidate[.definition] != nil || candidate[.translation] != nil
+                if hasEnglish && hasAnswer {
                     headerRowIndex = index
                     mapping = candidate
                     break
@@ -72,11 +75,12 @@ enum SpreadsheetImporter {
         }
 
         guard let headerRowIndex,
-              let englishIndex = mapping[.english],
-              let translationIndex = mapping[.translation] else {
+              let englishIndex = mapping[.english] else {
             throw ImportError.headerNotFound
         }
 
+        let definitionIndex = mapping[.definition]
+        let translationIndex = mapping[.translation]
         let topicIndex = mapping[.topic]
         let exampleIndex = mapping[.example]
         let exampleTranslationIndex = mapping[.exampleTranslation]
@@ -94,14 +98,16 @@ enum SpreadsheetImporter {
                 if isBlank { continue }
 
                 let english = value(row, at: englishIndex)
+                let definition = value(row, at: definitionIndex)
                 let translation = value(row, at: translationIndex)
-                if english.isEmpty || translation.isEmpty {
+                // Обязательны слово и хотя бы одно из: определение или перевод.
+                if english.isEmpty || (definition.isEmpty && translation.isEmpty) {
                     skipped.append(lineNumber)
                     continue
                 }
 
                 let rawTopic = value(row, at: topicIndex)
-                let topic = rawTopic.isEmpty ? AppConfig.defaultTopic : rawTopic
+                let topic = rawTopic.isEmpty ? L10n.defaultTopic : rawTopic
                 let key = WordStore.matchKey(topic: topic, english: english)
                 if seenKeys.contains(key) {
                     skipped.append(lineNumber)
@@ -112,6 +118,7 @@ enum SpreadsheetImporter {
                 rows.append(ImportedWordRow(
                     topic: topic,
                     english: english,
+                    definition: definition,
                     translation: translation,
                     example: value(row, at: exampleIndex),
                     exampleTranslation: value(row, at: exampleTranslationIndex),
@@ -134,6 +141,7 @@ enum SpreadsheetImporter {
     private static let synonyms: [(column: ImportColumn, names: [String])] = [
         (.exampleTranslation, ["exampletranslation", "переводпримера", "translationexample", "переводпредложения"]),
         (.topic, ["topic", "тема", "тематика", "категория", "category", "theme"]),
+        (.definition, ["definition", "englishdefinition", "определение", "описание", "determination", "explanation", "description", "простоеопределение"]),
         (.english, ["english", "word", "слово", "английскоеслово", "englishword", "phrase", "фраза"]),
         (.example, ["example", "пример", "examplesentence", "примерпредложения", "предложение", "sentence"]),
         (.translation, ["translation", "перевод", "russian", "русскийперевод", "meaning", "значение"]),
@@ -160,6 +168,7 @@ enum SpreadsheetImporter {
         let fuzzy: [(ImportColumn, [String])] = [
             (.exampleTranslation, ["переводпримера", "exampletranslation"]),
             (.topic, ["темат", "topic", "категор", "category", "theme"]),
+            (.definition, ["определен", "описан", "definition", "descript", "explan"]),
             (.example, ["пример", "example"]),
             (.translation, ["перевод", "translation", "meaning", "значен"]),
             (.english, ["англ", "english", "слово", "word", "phrase", "фраз"]),

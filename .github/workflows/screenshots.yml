@@ -50,20 +50,29 @@ jobs:
           BUNDLE=com.olegzy2000.learnwords
           mkdir -p screenshots
           shot() {
+            local file="$1"
+            local screen="$2"
+            local lang="${3:-en}"
             xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
             sleep 1
-            xcrun simctl launch "$UDID" "$BUNDLE" -demoSeed -demoScreen "$1" >/dev/null
+            xcrun simctl launch "$UDID" "$BUNDLE" -demoSeed -demoScreen "$screen" -demoLang "$lang" >/dev/null
             sleep 6
-            xcrun simctl io "$UDID" screenshot "screenshots/$1.png"
+            xcrun simctl io "$UDID" screenshot "screenshots/$file.png"
           }
-          shot words
-          shot study
-          shot studyBack
-          shot quiz
-          shot progress
-          shot import
-          shot settings
-          shot help
+          # Английский интерфейс (по умолчанию)
+          shot words words en
+          shot study study en
+          shot studyDef studyDef en
+          shot studyBack studyBack en
+          shot quiz quiz en
+          shot progress progress en
+          shot import import en
+          shot settings settings en
+          shot help help en
+          # Русский интерфейс
+          shot words_ru words ru
+          shot study_ru study ru
+          shot settings_ru settings ru
           ls -la screenshots
 
       - name: Upload screenshots

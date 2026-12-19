@@ -9,6 +9,7 @@ struct WordEditorView: View {
 
     @State private var topic = ""
     @State private var english = ""
+    @State private var definition = ""
     @State private var translation = ""
     @State private var example = ""
     @State private var exampleTranslation = ""
@@ -16,65 +17,29 @@ struct WordEditorView: View {
     private var isEditing: Bool { word != nil }
 
     private var canSave: Bool {
-        !english.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        !translation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let cleanEnglish = english.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanDefinition = definition.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanTranslation = translation.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !cleanEnglish.isEmpty && (!cleanDefinition.isEmpty || !cleanTranslation.isEmpty)
     }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Тематика") {
-                    TextField("Например: Еда, Путешествия", text: $topic)
-                        .textInputAutocapitalization(.sentences)
-                    if !library.topics.isEmpty {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(library.topics, id: \.self) { item in
-                                    Button {
-                                        topic = item
-                                    } label: {
-                                        Text(item)
-                                            .font(.caption)
-                                            .padding(.horizontal, 10)
-                                            .padding(.vertical, 5)
-                                            .background(topic == item ? Color.accentColor.opacity(0.25) : Color.secondary.opacity(0.15))
-                                            .clipShape(Capsule())
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                            .padding(.vertical, 2)
-                        }
-                    }
-                }
-
-                Section {
-                    TextField("Английское слово или фраза", text: $english)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    TextField("Перевод", text: $translation)
-                } header: {
-                    Text("Слово")
-                } footer: {
-                    Text("Если тематика не указана, слово попадёт в «\(AppConfig.defaultTopic)».")
-                }
-
-                Section("Пример (необязательно)") {
-                    TextField("I have breakfast at 8 am.", text: $example, axis: .vertical)
-                        .lineLimit(1...3)
-                        .textInputAutocapitalization(.sentences)
-                    TextField("Я завтракаю в 8 утра.", text: $exampleTranslation, axis: .vertical)
-                        .lineLimit(1...3)
-                }
+                topicSection
+                wordSection
+                exampleSection
             }
-            .navigationTitle(isEditing ? "Редактирование" : "Новое слово")
+            .brandFormBackground()
+            .tint(Theme.primary)
+            .navigationTitle(isEditing ? L10n.t("editor.titleEdit") : L10n.t("editor.titleNew"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Отмена") { dismiss() }
+                    Button(L10n.t("common.cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Сохранить") { save() }
+                    Button(L10n.t("common.save")) { save() }
                         .disabled(!canSave)
                 }
             }
@@ -82,10 +47,64 @@ struct WordEditorView: View {
         }
     }
 
+    private var topicSection: some View {
+        Section {
+            TextField(L10n.t("editor.topicPlaceholder"), text: $topic)
+                .textInputAutocapitalization(.sentences)
+            if !library.topics.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(library.topics, id: \.self) { item in
+                            Button {
+                                topic = item
+                            } label: {
+                                ChipLabel(title: item, isOn: topic == item)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+        } header: {
+            Text(L10n.t("editor.topicHeader"))
+        } footer: {
+            Text(L10n.f("editor.topicFooter", L10n.defaultTopic))
+        }
+    }
+
+    private var wordSection: some View {
+        Section {
+            TextField(L10n.t("editor.englishPlaceholder"), text: $english)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .font(.system(.body, design: .rounded).weight(.semibold))
+            TextField(L10n.t("editor.definitionPlaceholder"), text: $definition, axis: .vertical)
+                .lineLimit(2...4)
+                .textInputAutocapitalization(.sentences)
+            TextField(L10n.t("editor.translationPlaceholder"), text: $translation)
+        } header: {
+            Text(L10n.t("editor.wordHeader"))
+        } footer: {
+            Text(L10n.t("editor.wordFooter"))
+        }
+    }
+
+    private var exampleSection: some View {
+        Section(L10n.t("editor.exampleHeader")) {
+            TextField(L10n.t("editor.examplePlaceholder"), text: $example, axis: .vertical)
+                .lineLimit(1...3)
+                .textInputAutocapitalization(.sentences)
+            TextField(L10n.t("editor.exampleTranslationPlaceholder"), text: $exampleTranslation, axis: .vertical)
+                .lineLimit(1...3)
+        }
+    }
+
     private func loadInitialValues() {
         guard let word else { return }
         topic = word.topic
         english = word.english
+        definition = word.definition
         translation = word.translation
         example = word.example
         exampleTranslation = word.exampleTranslation
@@ -93,16 +112,15 @@ struct WordEditorView: View {
 
     private func save() {
         let cleanTopic = topic.trimmingCharacters(in: .whitespacesAndNewlines)
-        let finalTopic = cleanTopic.isEmpty ? AppConfig.defaultTopic : cleanTopic
-        let newWord = Word(
-            id: word?.id ?? UUID(),
-            topic: finalTopic,
-            english: english.trimmingCharacters(in: .whitespacesAndNewlines),
-            translation: translation.trimmingCharacters(in: .whitespacesAndNewlines),
-            example: example.trimmingCharacters(in: .whitespacesAndNewlines),
-            exampleTranslation: exampleTranslation.trimmingCharacters(in: .whitespacesAndNewlines),
-            createdAt: word?.createdAt ?? Date()
-        )
+        let finalTopic = cleanTopic.isEmpty ? L10n.defaultTopic : cleanTopic
+        // Сохраняем прогресс изучения и избранное при редактировании.
+        var newWord = word ?? Word()
+        newWord.topic = finalTopic
+        newWord.english = english.trimmingCharacters(in: .whitespacesAndNewlines)
+        newWord.definition = definition.trimmingCharacters(in: .whitespacesAndNewlines)
+        newWord.translation = translation.trimmingCharacters(in: .whitespacesAndNewlines)
+        newWord.example = example.trimmingCharacters(in: .whitespacesAndNewlines)
+        newWord.exampleTranslation = exampleTranslation.trimmingCharacters(in: .whitespacesAndNewlines)
         if isEditing {
             library.updateWord(newWord)
         } else {

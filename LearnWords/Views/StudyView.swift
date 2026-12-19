@@ -9,15 +9,15 @@ struct StudyView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Picker("Режим", selection: $mode) {
-                    Text("Карточки").tag(0)
-                    Text("Тест").tag(1)
-                    Text("Прогресс").tag(2)
+                Picker(L10n.t("study.title"), selection: $mode) {
+                    Text(L10n.t("study.modeFlashcards")).tag(0)
+                    Text(L10n.t("study.modeQuiz")).tag(1)
+                    Text(L10n.t("study.modeProgress")).tag(2)
                 }
                 .pickerStyle(.segmented)
-                .padding(.horizontal)
+                .padding(.horizontal, 16)
                 .padding(.top, 8)
-                .padding(.bottom, 4)
+                .padding(.bottom, 6)
 
                 switch mode {
                 case 0:
@@ -28,7 +28,8 @@ struct StudyView: View {
                     StudyProgressView()
                 }
             }
-            .navigationTitle("Учёба")
+            .screenBackground()
+            .navigationTitle(L10n.t("study.title"))
             .navigationBarTitleDisplayMode(.inline)
         }
     }
@@ -63,16 +64,40 @@ struct FlashcardsView: View {
     @State private var selectedTopics: Set<String> = []
     @State private var favoritesOnly = false
     @State private var remainingIDs: [UUID] = []
-    @State private var isFlipped = DemoMode.flashcardsStartFlipped
+    /// Сколько стадий карточки уже открыто (1 — только слово).
+    @State private var revealedStages = DemoMode.initialRevealStage + 1
     @State private var answeredCorrect = 0
     @State private var answeredWrong = 0
     @State private var againCounts: [UUID: Int] = [:]
     @State private var isSessionFinished = false
     @State private var isStarted = false
 
+    /// Стартовое число открытых стадий: 1 обычно, 2–3 в демо-режиме скриншотов.
+    private var baseRevealed: Int { DemoMode.initialRevealStage + 1 }
+
     private var currentWord: Word? {
         guard let id = remainingIDs.first else { return nil }
         return library.words.first(where: { $0.id == id })
+    }
+
+    /// Стадии текущей карточки: слово → определение → перевод (если заполнен).
+    private var stages: [CardStage] {
+        guard let word = currentWord else { return [] }
+        return StudyEngine.cardStages(for: word)
+    }
+
+    private var revealedCount: Int {
+        min(revealedStages, max(1, stages.count))
+    }
+
+    private var isFullyRevealed: Bool {
+        revealedCount >= stages.count
+    }
+
+    /// Следующая скрытая стадия карточки.
+    private var nextStage: CardStage? {
+        guard revealedCount < stages.count else { return nil }
+        return stages[revealedCount]
     }
 
     private var progressValue: Double {
@@ -85,11 +110,7 @@ struct FlashcardsView: View {
     var body: some View {
         Group {
             if library.words.isEmpty {
-                ContentUnavailableView {
-                    Label("Слов пока нет", systemImage: "rectangle.on.rectangle")
-                } description: {
-                    Text("Добавьте слова на вкладке «Слова» или импортируйте файл — и возвращайтесь повторять.")
-                }
+                emptyState
             } else if isSessionFinished {
                 sessionFinishedView
             } else if let word = currentWord {
@@ -105,143 +126,224 @@ struct FlashcardsView: View {
         }
     }
 
+    private var emptyState: some View {
+        VStack(spacing: 14) {
+            Spacer()
+            IconBadge(systemName: "rectangle.on.rectangle", size: 76)
+            Text(L10n.t("study.noWordsTitle"))
+                .font(.system(.title2, design: .rounded).weight(.bold))
+            Text(L10n.t("study.noWordsSubtitle"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: Экран карточки
+
     private func cardScreen(_ word: Word) -> some View {
         VStack(spacing: 12) {
             topicFilterBar
 
-            ProgressView(value: progressValue)
-                .padding(.horizontal)
-
-            HStack {
-                Text("Осталось: \(remainingIDs.count)")
-                Spacer()
-                Text("Знаю: \(answeredCorrect) · Ещё раз: \(answeredWrong)")
+            VStack(spacing: 6) {
+                BrandProgressBar(value: progressValue)
+                HStack {
+                    Text(L10n.f("card.left", remainingIDs.count))
+                    Spacer()
+                    Text(L10n.f("card.knownAgain", answeredCorrect, answeredWrong))
+                }
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal)
+            .padding(.horizontal, 16)
 
             ScrollView {
                 VStack(spacing: 16) {
                     flashcard(word)
                     answerButtons(word)
                 }
-                .padding(.horizontal)
-                .padding(.bottom, 16)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
             }
         }
         .padding(.top, 4)
     }
 
-    // MARK: Карточка и ответы
+    // MARK: Карточка (слово → определение → перевод)
 
     private func flashcard(_ word: Word) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
+        let visible = Array(stages.prefix(revealedCount))
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
                 Text(word.topic)
-                    .font(.caption)
+                    .font(.caption.weight(.semibold))
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Color.accentColor.opacity(0.15))
+                    .padding(.vertical, 5)
+                    .background(Theme.softFill)
+                    .foregroundStyle(Theme.primary)
                     .clipShape(Capsule())
                 Spacer()
-                Button {
+                cardIconButton(systemName: word.isFavorite ? "star.fill" : "star",
+                               color: word.isFavorite ? Theme.star : Theme.primary) {
                     library.toggleFavorite(word.id)
-                } label: {
-                    Image(systemName: word.isFavorite ? "star.fill" : "star")
-                        .foregroundStyle(word.isFavorite ? Color.yellow : Color.secondary)
                 }
-                .buttonStyle(.plain)
-                Button {
+                cardIconButton(systemName: "speaker.wave.2.fill", color: Theme.primary) {
                     SpeechService.shared.speak(word.english)
-                } label: {
-                    Image(systemName: "speaker.wave.2")
                 }
-                .buttonStyle(.plain)
             }
+            .padding(.bottom, 4)
 
-            Spacer(minLength: 8)
+            VStack(spacing: 16) {
+                ForEach(visible) { stage in
+                    stageView(stage, word: word, isFirst: stage == visible.first)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 28)
+            .contentShape(Rectangle())
+            .onTapGesture { revealNext() }
+            .animation(.easeInOut(duration: 0.2), value: revealedCount)
+
+            if nextStage != nil {
+                HStack(spacing: 6) {
+                    Image(systemName: "hand.tap")
+                    Text(L10n.t("card.tapHint"))
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+                .onTapGesture { revealNext() }
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Theme.border, lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.07), radius: 16, x: 0, y: 6)
+    }
+
+    private func cardIconButton(systemName: String, color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(color)
+                .frame(width: 34, height: 34)
+                .background(Theme.softFill)
+                .clipShape(Circle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func stageView(_ stage: CardStage, word: Word, isFirst: Bool) -> some View {
+        switch stage {
+        case .word:
             Text(word.english)
-                .font(.system(size: 34, weight: .bold))
+                .font(.system(size: 32, weight: .bold, design: .rounded))
+                .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.5)
                 .lineLimit(3)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .multilineTextAlignment(.center)
-
-            if isFlipped {
-                Divider()
-                Text(word.translation)
-                    .font(.title3.weight(.semibold))
-                    .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.horizontal, 4)
+        case .definition:
+            if !isFirst { stageDivider }
+            VStack(spacing: 8) {
+                stageLabel(L10n.t("card.definitionLabel"), color: Theme.primaryMid)
+                Text(word.definition)
+                    .font(.system(size: 19, weight: .medium))
                     .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.7)
                 if !word.example.isEmpty {
                     Text(word.example)
                         .font(.footnote)
+                        .italic()
                         .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .center)
                         .multilineTextAlignment(.center)
-                    if !word.exampleTranslation.isEmpty {
-                        Text(word.exampleTranslation)
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .multilineTextAlignment(.center)
-                    }
                 }
-            } else {
-                Text("Нажмите на карточку, чтобы увидеть перевод")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
             }
-            Spacer(minLength: 8)
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, minHeight: 320)
-        .background(Color(UIColor.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .contentShape(Rectangle())
-        .onTapGesture {
-            withAnimation(.easeInOut(duration: 0.2)) {
-                isFlipped.toggle()
+        case .translation:
+            if !isFirst { stageDivider }
+            VStack(spacing: 8) {
+                stageLabel(L10n.t("card.translationLabel"), color: Theme.primary)
+                Text(word.translation)
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.6)
+                if !word.exampleTranslation.isEmpty {
+                    Text(word.exampleTranslation)
+                        .font(.footnote)
+                        .italic()
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
             }
         }
     }
 
+    private func stageLabel(_ text: String, color: Color) -> some View {
+        Text(text)
+            .font(.caption2.weight(.bold))
+            .tracking(0.8)
+            .foregroundStyle(color)
+    }
+
+    private var stageDivider: some View {
+        Rectangle()
+            .fill(Theme.border)
+            .frame(height: 1)
+            .padding(.horizontal, 12)
+    }
+
+    // MARK: Кнопки ответа и логика сессии
+
     @ViewBuilder
     private func answerButtons(_ word: Word) -> some View {
-        if isFlipped {
+        if isFullyRevealed {
             HStack(spacing: 12) {
                 Button {
                     answer(word, correct: false)
                 } label: {
-                    Label("Ещё раз", systemImage: "arrow.counterclockwise")
-                        .frame(maxWidth: .infinity)
+                    Label(L10n.t("card.again"), systemImage: "arrow.counterclockwise")
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.orange)
+                .buttonStyle(SoftButtonStyle(color: Theme.warning, fill: Theme.warning.opacity(0.16)))
 
                 Button {
                     answer(word, correct: true)
                 } label: {
-                    Label("Знаю", systemImage: "checkmark")
-                        .frame(maxWidth: .infinity)
+                    Label(L10n.t("card.know"), systemImage: "checkmark")
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.green)
+                .buttonStyle(PrimaryButtonStyle())
             }
-            .controlSize(.large)
         } else {
             Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    isFlipped = true
-                }
+                revealNext()
             } label: {
-                Label("Показать перевод", systemImage: "eye")
-                    .frame(maxWidth: .infinity)
+                Label(nextStageTitle, systemImage: "eye.fill")
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(PrimaryButtonStyle())
+        }
+    }
+
+    private var nextStageTitle: String {
+        guard let nextStage else { return L10n.t("card.tapHint") }
+        switch nextStage {
+        case .definition: return L10n.t("card.showDefinition")
+        case .translation: return L10n.t("card.showTranslation")
+        case .word: return L10n.t("card.tapHint")
+        }
+    }
+
+    private func revealNext() {
+        guard nextStage != nil else { return }
+        withAnimation(.easeInOut(duration: 0.2)) {
+            revealedStages = min(revealedCount + 1, stages.count)
         }
     }
 
@@ -263,13 +365,11 @@ struct FlashcardsView: View {
                 remainingIDs.append(word.id)
             }
         }
-        isFlipped = DemoMode.flashcardsStartFlipped
+        revealedStages = baseRevealed
         if remainingIDs.isEmpty {
             isSessionFinished = true
         }
     }
-
-    // MARK: Сессия и фильтры
 
     private func startSession() {
         let pool = library.studyPool(topics: selectedTopics, favoritesOnly: favoritesOnly)
@@ -277,7 +377,7 @@ struct FlashcardsView: View {
         againCounts = [:]
         answeredCorrect = 0
         answeredWrong = 0
-        isFlipped = DemoMode.flashcardsStartFlipped
+        revealedStages = baseRevealed
         isSessionFinished = false
     }
 
@@ -289,9 +389,11 @@ struct FlashcardsView: View {
         againCounts = [:]
         answeredCorrect = 0
         answeredWrong = 0
-        isFlipped = DemoMode.flashcardsStartFlipped
+        revealedStages = baseRevealed
         isSessionFinished = false
     }
+
+    // MARK: Фильтры и пустые состояния
 
     private var topicFilterBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -300,7 +402,7 @@ struct FlashcardsView: View {
                     selectedTopics = []
                     startSession()
                 } label: {
-                    filterChip(title: "Все тематики", isOn: selectedTopics.isEmpty)
+                    ChipLabel(title: L10n.t("study.allTopics"), isOn: selectedTopics.isEmpty)
                 }
                 .buttonStyle(.plain)
 
@@ -308,7 +410,7 @@ struct FlashcardsView: View {
                     Button {
                         toggleTopic(topic)
                     } label: {
-                        filterChip(title: topic, isOn: selectedTopics.contains(topic))
+                        ChipLabel(title: topic, isOn: selectedTopics.contains(topic))
                     }
                     .buttonStyle(.plain)
                 }
@@ -317,21 +419,13 @@ struct FlashcardsView: View {
                     favoritesOnly.toggle()
                     startSession()
                 } label: {
-                    filterChip(title: "★ Избранное", isOn: favoritesOnly)
+                    ChipLabel(title: L10n.t("study.favorites"), isOn: favoritesOnly)
                 }
                 .buttonStyle(.plain)
             }
-            .padding(.horizontal)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 2)
         }
-    }
-
-    private func filterChip(title: String, isOn: Bool) -> some View {
-        Text(title)
-            .font(.caption)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(isOn ? Color.accentColor.opacity(0.25) : Color.secondary.opacity(0.12))
-            .clipShape(Capsule())
     }
 
     private func toggleTopic(_ topic: String) {
@@ -344,51 +438,49 @@ struct FlashcardsView: View {
     }
 
     private var nothingDueView: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             Spacer()
-            Image(systemName: "checkmark.seal")
-                .font(.system(size: 44))
-                .foregroundStyle(.green)
-            Text("На сегодня всё")
-                .font(.title2.weight(.semibold))
-            Text("Нет слов к повторению. Можно повторить все слова из выбранных тематик.")
-                .font(.footnote)
+            IconBadge(systemName: "checkmark.seal.fill", size: 76)
+            Text(L10n.t("study.nothingDueTitle"))
+                .font(.system(.title2, design: .rounded).weight(.bold))
+            Text(L10n.t("study.nothingDueSubtitle"))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
             Button {
                 repeatAll()
             } label: {
-                Label("Повторить все слова", systemImage: "arrow.clockwise")
+                Label(L10n.t("study.reviewAll"), systemImage: "arrow.clockwise")
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(PrimaryButtonStyle())
+            .padding(.horizontal, 32)
+            .padding(.top, 4)
             Spacer()
         }
-        .padding()
+        .frame(maxWidth: .infinity)
     }
 
     private var sessionFinishedView: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             Spacer()
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 44))
-                .foregroundStyle(.green)
-            Text("Сессия завершена")
-                .font(.title2.weight(.semibold))
-            Text("Верных ответов: \(answeredCorrect)\n«Ещё раз»: \(answeredWrong)")
+            IconBadge(systemName: "checkmark.circle.fill", color: Theme.success, size: 76)
+            Text(L10n.t("study.sessionDoneTitle"))
+                .font(.system(.title2, design: .rounded).weight(.bold))
+            Text(L10n.f("study.sessionDoneDetails", answeredCorrect, answeredWrong))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             Button {
                 startSession()
             } label: {
-                Label("Начать заново", systemImage: "arrow.clockwise")
+                Label(L10n.t("study.restart"), systemImage: "arrow.clockwise")
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(PrimaryButtonStyle())
+            .padding(.horizontal, 32)
+            .padding(.top, 4)
             Spacer()
         }
-        .padding()
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -412,11 +504,7 @@ struct QuizView: View {
     var body: some View {
         Group {
             if library.words.count < 2 {
-                ContentUnavailableView {
-                    Label("Нужно минимум 2 слова", systemImage: "checklist")
-                } description: {
-                    Text("Добавьте или импортируйте слова, чтобы пройти тест.")
-                }
+                notEnoughWordsView
             } else if isFinished {
                 resultView
             } else if let question = currentQuestion {
@@ -434,79 +522,97 @@ struct QuizView: View {
         }
     }
 
-    private var startView: some View {
-        VStack(spacing: 16) {
+    private var notEnoughWordsView: some View {
+        VStack(spacing: 14) {
             Spacer()
-            Image(systemName: "checklist")
-                .font(.system(size: 44))
-                .foregroundStyle(Color.accentColor)
-            Text("Тест по словам")
-                .font(.title2.weight(.semibold))
-            Text("10 вопросов с вариантами перевода. Слова выбираются случайно из всех тематик.")
-                .font(.footnote)
+            IconBadge(systemName: "checklist", size: 76)
+            Text(L10n.t("quiz.minWordsTitle"))
+                .font(.system(.title2, design: .rounded).weight(.bold))
+            Text(L10n.t("quiz.minWordsSubtitle"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var startView: some View {
+        VStack(spacing: 14) {
+            Spacer()
+            IconBadge(systemName: "checklist", size: 76)
+            Text(L10n.t("quiz.startTitle"))
+                .font(.system(.title2, design: .rounded).weight(.bold))
+            Text(L10n.t("quiz.startSubtitle"))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
             Button {
                 startQuiz()
             } label: {
-                Label("Начать тест", systemImage: "play.fill")
-                    .frame(maxWidth: .infinity)
+                Label(L10n.t("quiz.start"), systemImage: "play.fill")
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(PrimaryButtonStyle())
             .padding(.horizontal, 32)
+            .padding(.top, 4)
             Spacer()
         }
-        .padding()
+        .frame(maxWidth: .infinity)
     }
 
     private func questionView(_ question: StudyEngine.QuizQuestion) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Text("Вопрос \(currentIndex + 1) из \(questions.count)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text("Верно: \(results.filter { $0 }.count)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(spacing: 6) {
+                    BrandProgressBar(value: Double(currentIndex) / Double(max(1, questions.count)))
+                    HStack {
+                        Text(L10n.f("quiz.questionOf", currentIndex + 1, questions.count))
+                        Spacer()
+                        Text(L10n.f("quiz.correctCount", results.filter { $0 }.count))
+                    }
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
                 }
 
-                ProgressView(value: Double(currentIndex), total: Double(max(1, questions.count)))
-
-                VStack(spacing: 6) {
-                    Text(question.word.topic)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                VStack(spacing: 8) {
+                    Text(question.word.topic.uppercased())
+                        .font(.caption2.weight(.bold))
+                        .tracking(0.8)
+                        .foregroundStyle(Theme.primaryMid)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Theme.softFill)
+                        .clipShape(Capsule())
                     Text(question.word.english)
-                        .font(.system(size: 30, weight: .bold))
+                        .font(.system(size: 30, weight: .bold, design: .rounded))
                         .multilineTextAlignment(.center)
                         .minimumScaleFactor(0.6)
-                    Text("Выберите перевод")
-                        .font(.caption)
+                        .lineLimit(3)
+                    Text(L10n.t(question.usesTranslation ? "quiz.chooseTranslation" : "quiz.chooseMeaning"))
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
+                .padding(.vertical, 6)
 
-                ForEach(Array(question.options.enumerated()), id: \.offset) { index, option in
-                    optionButton(question: question, index: index, option: option)
+                ForEach(Array(question.options.enumerated()), id: \.offset) { pair in
+                    optionButton(question: question, index: pair.offset, option: pair.element)
                 }
 
                 if selectedOption != nil {
                     Button {
                         goNext()
                     } label: {
-                        Label(currentIndex + 1 < questions.count ? "Далее" : "Показать результат", systemImage: "arrow.right")
-                            .frame(maxWidth: .infinity)
+                        Label(currentIndex + 1 < questions.count ? L10n.t("quiz.next") : L10n.t("quiz.showResult"),
+                              systemImage: "arrow.right")
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .padding(.top, 4)
                 }
             }
-            .padding()
+            .padding(16)
         }
     }
 
@@ -514,42 +620,58 @@ struct QuizView: View {
         let revealed = selectedOption != nil
         let isSelected = selectedOption == index
         let isCorrect = index == question.correctIndex
+        let letters = ["A", "B", "C", "D", "E", "F"]
 
-        var background = Color(UIColor.secondarySystemBackground)
-        var border = Color.clear
+        var background = Theme.card
+        var border = Theme.border
+        var badgeFill = Theme.softFill
+        var badgeText: Color = Theme.primary
         if revealed {
             if isCorrect {
-                background = Color.green.opacity(0.25)
-                border = Color.green
+                background = Theme.success.opacity(0.14)
+                border = Theme.success
+                badgeFill = Theme.success
+                badgeText = .white
             } else if isSelected {
-                background = Color.red.opacity(0.25)
-                border = Color.red
+                background = Theme.danger.opacity(0.12)
+                border = Theme.danger
+                badgeFill = Theme.danger
+                badgeText = .white
             }
         }
 
         return Button {
             select(option: index, question: question)
         } label: {
-            HStack {
+            HStack(alignment: .center, spacing: 12) {
+                Text(index < letters.count ? letters[index] : "\(index + 1)")
+                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                    .foregroundStyle(badgeText)
+                    .frame(width: 28, height: 28)
+                    .background(badgeFill)
+                    .clipShape(Circle())
                 Text(option)
+                    .font(.system(.body, design: .rounded).weight(.medium))
+                    .foregroundStyle(.primary)
                     .multilineTextAlignment(.leading)
-                Spacer()
+                Spacer(minLength: 0)
                 if revealed && isCorrect {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Theme.success)
                 } else if revealed && isSelected {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Theme.danger)
                 }
             }
-            .padding(14)
+            .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(background)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(border, lineWidth: 2)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(border, lineWidth: revealed && (isCorrect || isSelected) ? 2 : 1)
             )
+            .opacity(revealed && !isCorrect && !isSelected ? 0.55 : 1)
         }
         .buttonStyle(.plain)
         .disabled(revealed)
@@ -586,31 +708,30 @@ struct QuizView: View {
         let wrongQuestions = questions.enumerated()
             .filter { $0.offset < results.count && !results[$0.offset] }
             .map { $0.element }
+        let allCorrect = correctCount == results.count && !results.isEmpty
         return ScrollView {
-            VStack(spacing: 16) {
-                Image(systemName: correctCount == results.count && !results.isEmpty ? "trophy.fill" : "chart.bar.fill")
-                    .font(.system(size: 44))
-                    .foregroundStyle(Color.accentColor)
-                Text("\(correctCount) из \(results.count)")
-                    .font(.largeTitle.weight(.bold))
-                Text("Точность: \(Int((Double(correctCount) / Double(total) * 100).rounded()))%")
+            VStack(spacing: 14) {
+                IconBadge(systemName: allCorrect ? "trophy.fill" : "chart.bar.fill", size: 76)
+                Text(L10n.f("quiz.resultOf", correctCount, results.count))
+                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                Text(L10n.f("quiz.accuracy", Int((Double(correctCount) / Double(total) * 100).rounded())))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
                 if !wrongQuestions.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Слова с ошибками")
-                            .font(.headline)
+                        Text(L10n.t("quiz.wrongWords"))
+                            .font(.system(.headline, design: .rounded).weight(.bold))
+                            .padding(.top, 6)
                         ForEach(wrongQuestions) { question in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(question.word.english)
                                     .font(.subheadline.weight(.semibold))
-                                Text(question.word.translation)
+                                Text(StudyEngine.answerText(for: question.word))
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(10)
-                            .background(Color(UIColor.secondarySystemBackground))
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .cardStyle(padding: 12, radius: 14)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -618,13 +739,12 @@ struct QuizView: View {
                 Button {
                     startQuiz()
                 } label: {
-                    Label("Пройти ещё раз", systemImage: "arrow.clockwise")
-                        .frame(maxWidth: .infinity)
+                    Label(L10n.t("quiz.tryAgain"), systemImage: "arrow.clockwise")
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .buttonStyle(PrimaryButtonStyle())
+                .padding(.top, 4)
             }
-            .padding()
+            .padding(16)
         }
     }
 }
@@ -638,49 +758,48 @@ struct StudyProgressView: View {
         let stats = library.studyStats()
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    statCard(title: "Всего слов", value: "\(stats.total)", icon: "book.closed", color: .accentColor)
-                    statCard(title: "Новых", value: "\(stats.newCount)", icon: "sparkles", color: .blue)
-                    statCard(title: "К повторению", value: "\(stats.dueCount)", icon: "arrow.clockwise", color: .orange)
-                    statCard(title: "Выучено", value: "\(stats.learnedCount)", icon: "checkmark.seal.fill", color: .green)
-                    statCard(title: "Точность", value: "\(stats.accuracy)%", icon: "target", color: .purple)
-                    statCard(title: "В избранном", value: "\(stats.favoriteCount)", icon: "star.fill", color: .yellow)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                    statCard(title: L10n.t("progress.total"), value: "\(stats.total)", icon: "book.closed.fill", color: Theme.primary)
+                    statCard(title: L10n.t("progress.new"), value: "\(stats.newCount)", icon: "sparkles", color: Theme.primaryMid)
+                    statCard(title: L10n.t("progress.due"), value: "\(stats.dueCount)", icon: "arrow.clockwise", color: Theme.warning)
+                    statCard(title: L10n.t("progress.learned"), value: "\(stats.learnedCount)", icon: "checkmark.seal.fill", color: Theme.success)
+                    statCard(title: L10n.t("progress.accuracy"), value: "\(stats.accuracy)%", icon: "target", color: Theme.primaryDark)
+                    statCard(title: L10n.t("progress.favorites"), value: "\(stats.favoriteCount)", icon: "star.fill", color: Theme.star)
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Ход изучения")
-                        .font(.headline)
-                    ProgressView(value: stats.total > 0 ? Double(stats.learnedCount) / Double(stats.total) : 0)
-                    Text("Выучено \(stats.learnedCount) из \(stats.total) слов. Верных ответов: \(stats.correct), ошибок: \(stats.wrong).")
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(L10n.t("progress.path"))
+                        .font(.system(.headline, design: .rounded).weight(.bold))
+                    BrandProgressBar(value: stats.total > 0 ? Double(stats.learnedCount) / Double(stats.total) : 0)
+                    Text(L10n.f("progress.pathDetails", stats.learnedCount, stats.total, stats.correct, stats.wrong))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-                .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(UIColor.secondarySystemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .cardStyle()
 
-                Text("Интервалы повторения: 10 минут → 1 день → 3 дня → 7 дней → 14 дней → 30 дней → 60 дней. Ответ «Ещё раз» возвращает слово в начало.")
+                Text(L10n.t("progress.intervals"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
             }
-            .padding()
+            .padding(16)
         }
     }
 
     private func statCard(title: String, value: String, icon: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: icon)
-                .foregroundStyle(color)
+        VStack(alignment: .leading, spacing: 10) {
+            IconBadge(systemName: icon, color: color, size: 36)
             Text(value)
-                .font(.title2.weight(.bold))
+                .font(.system(.title2, design: .rounded).weight(.bold))
             Text(title)
-                .font(.caption)
+                .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
-        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(UIColor.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .cardStyle(padding: 14, radius: 18)
     }
 }
+

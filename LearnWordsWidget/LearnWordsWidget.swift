@@ -42,10 +42,17 @@ struct WordTimelineProvider: TimelineProvider {
 
         guard !words.isEmpty else {
             let hasWords = !snapshot.words.isEmpty
-            let message = hasWords
-                ? WordEntry(date: now, english: "Слова скрыты", translation: "Включите тематики в приложении «Слова»", topic: "", isEmpty: true)
-                : WordEntry(date: now, english: "Нет слов", translation: "Добавьте слова в приложении «Слова»", topic: "", isEmpty: true)
-            return [message]
+            let isRussian = settings.language == "ru"
+            let title: String
+            let hint: String
+            if hasWords {
+                title = isRussian ? "Слова скрыты" : "Words hidden"
+                hint = isRussian ? "Включите тематики в приложении LearnWords" : "Enable topics in the LearnWords app"
+            } else {
+                title = isRussian ? "Нет слов" : "No words"
+                hint = isRussian ? "Добавьте слова в приложении LearnWords" : "Add words in the LearnWords app"
+            }
+            return [WordEntry(date: now, english: title, translation: hint, topic: "", isEmpty: true)]
         }
 
         let interval = max(AppConfig.minimumIntervalSeconds, settings.rotationIntervalSeconds)
@@ -70,7 +77,7 @@ struct WordTimelineProvider: TimelineProvider {
         return WordEntry(
             date: date,
             english: word.english,
-            translation: settings.showTranslation ? word.translation : "",
+            translation: settings.showTranslation ? word.translationOrDefinition : "",
             topic: word.topic,
             isEmpty: false
         )
@@ -145,8 +152,8 @@ struct LockScreenWordWidget: Widget {
         StaticConfiguration(kind: AppConfig.widgetKind, provider: WordTimelineProvider()) { entry in
             WordWidgetEntryView(entry: entry)
         }
-        .configurationDisplayName("Английские слова")
-        .description("Слова меняются по таймеру. Добавьте виджет на экран блокировки.")
+        .configurationDisplayName("LearnWords")
+        .description("Rotating English words for the lock screen. / Английские слова на экране блокировки.")
         .supportedFamilies([.accessoryRectangular, .accessoryInline])
     }
 }

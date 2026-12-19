@@ -29,7 +29,7 @@ struct ImportView: View {
 
                 if isImporting {
                     Section {
-                        ProgressView("Читаю файл…")
+                        ProgressView(L10n.t("import.reading"))
                     }
                 }
 
@@ -38,17 +38,19 @@ struct ImportView: View {
                     previewSection(parsed)
                 }
             }
-            .navigationTitle("Импорт")
+            .brandFormBackground()
+            .tint(Theme.primary)
+            .navigationTitle(L10n.t("import.title"))
             .fileImporter(isPresented: $isFileImporterPresented, allowedContentTypes: allowedTypes) { result in
                 handleFileSelection(result)
             }
-            .alert("Ошибка импорта", isPresented: errorBinding) {
-                Button("OK", role: .cancel) { errorMessage = nil }
+            .alert(L10n.t("import.errorTitle"), isPresented: errorBinding) {
+                Button(L10n.t("common.ok"), role: .cancel) { errorMessage = nil }
             } message: {
                 Text(errorMessage ?? "")
             }
-            .alert("Готово", isPresented: resultBinding) {
-                Button("OK", role: .cancel) { resultMessage = nil }
+            .alert(L10n.t("import.doneTitle"), isPresented: resultBinding) {
+                Button(L10n.t("common.ok"), role: .cancel) { resultMessage = nil }
             } message: {
                 Text(resultMessage ?? "")
             }
@@ -62,14 +64,14 @@ struct ImportView: View {
 
     private var formatSection: some View {
         Section {
-            Text("Файл Excel (.xlsx) или CSV/TSV. Первая строка — заголовки столбцов:")
-            Text("Тематика | Английское слово | Перевод | Пример | Перевод примера")
+            Text(L10n.t("import.formatFile"))
+            Text(L10n.t("import.formatColumns"))
                 .font(.footnote.monospaced())
-            Text("Обязательны только «Английское слово» и «Перевод». Заголовки можно писать и по-английски: Topic, Word, Translation, Example, ExampleTranslation. Если в книге несколько листов, берётся лист «Words» или первый лист.")
+            Text(L10n.t("import.formatHint"))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         } header: {
-            Text("Формат файла")
+            Text(L10n.t("import.formatHeader"))
         }
     }
 
@@ -78,62 +80,72 @@ struct ImportView: View {
             Button {
                 isFileImporterPresented = true
             } label: {
-                Label("Выбрать файл…", systemImage: "folder")
+                Label(L10n.t("import.chooseFile"), systemImage: "folder")
             }
             if let templateURL {
                 ShareLink(item: templateURL) {
-                    Label("Отправить шаблон CSV", systemImage: "square.and.arrow.up")
+                    Label(L10n.t("import.sendTemplate"), systemImage: "square.and.arrow.up")
                 }
             }
         } header: {
-            Text("Импорт из файла")
+            Text(L10n.t("import.sectionHeader"))
         } footer: {
-            Text("Шаблон CSV можно открыть в Excel, Numbers или Google Таблицах, заполнить и сохранить как .xlsx или .csv.")
+            Text(L10n.t("import.footer"))
         }
     }
 
     private func resultSection(_ parsed: ParsedImport) -> some View {
         Section {
-            LabeledContent("Файл", value: fileName)
-            LabeledContent("Слов к импорту", value: "\(parsed.rows.count)")
+            LabeledContent(L10n.t("import.file"), value: fileName)
+            LabeledContent(L10n.t("import.wordsToImport"), value: "\(parsed.rows.count)")
             if !parsed.skippedLines.isEmpty {
-                LabeledContent("Пропущено строк", value: "\(parsed.skippedLines.count)")
+                LabeledContent(L10n.t("import.skippedRows"), value: "\(parsed.skippedLines.count)")
             }
-            Toggle("Обновлять существующие слова", isOn: $updateExisting)
+            Toggle(L10n.t("import.updateExisting"), isOn: $updateExisting)
             Button {
                 performImport(parsed)
             } label: {
-                Label("Импортировать \(parsed.rows.count) слов", systemImage: "arrow.down.doc")
+                Label(L10n.f("import.importButton", parsed.rows.count), systemImage: "arrow.down.doc")
                     .font(.headline)
             }
         } header: {
-            Text("Результат разбора")
+            Text(L10n.t("import.resultHeader"))
         }
     }
 
     @ViewBuilder
     private func previewSection(_ parsed: ParsedImport) -> some View {
         if !parsed.rows.isEmpty {
-            Section("Предпросмотр") {
+            Section(L10n.t("import.previewHeader")) {
                 ForEach(Array(parsed.rows.prefix(50))) { row in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(row.english)
                             .font(.subheadline.weight(.semibold))
-                        Text(row.translation)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                        if !row.definition.isEmpty {
+                            Text(row.definition)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(2)
+                        }
+                        if !row.translation.isEmpty {
+                            Text(row.translation)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
                         Text(row.topic)
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
                     }
                 }
                 if parsed.rows.count > 50 {
-                    Text("… и ещё \(parsed.rows.count - 50)")
+                    Text(L10n.f("import.more", parsed.rows.count - 50))
                         .foregroundStyle(.secondary)
                 }
             }
         }
     }
+
+    // MARK: - Привязки и действия
 
     private var errorBinding: Binding<Bool> {
         Binding(
@@ -148,8 +160,6 @@ struct ImportView: View {
             set: { if !$0 { resultMessage = nil } }
         )
     }
-
-    // MARK: - Действия
 
     private func handleFileSelection(_ result: Result<URL, Error>) {
         switch result {
@@ -186,12 +196,12 @@ struct ImportView: View {
     private func performImport(_ parsed: ParsedImport) {
         let result = library.importRows(parsed.rows, updateExisting: updateExisting)
         var parts: [String] = [
-            "Добавлено: \(result.added)",
-            "Обновлено: \(result.updated)",
-            "Пропущено: \(result.skipped)",
+            L10n.f("import.added", result.added),
+            L10n.f("import.updated", result.updated),
+            L10n.f("import.skippedSummary", result.skipped),
         ]
         if !parsed.skippedLines.isEmpty {
-            parts.append("Строк с ошибками: \(parsed.skippedLines.count)")
+            parts.append(L10n.f("import.errorRows", parsed.skippedLines.count))
         }
         resultMessage = parts.joined(separator: "\n")
         self.parsed = nil

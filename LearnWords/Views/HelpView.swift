@@ -3,54 +3,71 @@ import SwiftUI
 struct HelpView: View {
     var body: some View {
         NavigationStack {
-            List {
-                Section("Как добавить виджет на экран блокировки") {
-                    HelpStep(number: 1, text: "Добавьте слова на вкладке «Слова» или импортируйте файл на вкладке «Импорт».")
-                    HelpStep(number: 2, text: "Зажмите палец на экране блокировки и нажмите «Настроить» → «Экран блокировки». (Либо: Настройки → Обои → Настроить.)")
-                    HelpStep(number: 3, text: "Нажмите на рамку под часами — откроется список виджетов.")
-                    HelpStep(number: 4, text: "Найдите в списке приложение «Слова» и выберите его.")
-                    HelpStep(number: 5, text: "Выберите прямоугольный виджет: под часами появятся тематика, слово и перевод. Строчный вариант (над часами, рядом с датой) показывает «слово — перевод».")
-                    HelpStep(number: 6, text: "Нажмите «Готово». Слова будут меняться автоматически по таймеру из настроек.")
+            Form {
+                Section {
+                    ForEach(Array(widgetSteps.enumerated()), id: \.offset) { pair in
+                        HelpStep(number: pair.offset + 1, text: pair.element)
+                    }
+                } header: {
+                    Text(L10n.t("help.widgetHeader"))
                 }
 
-                Section("Как учить слова") {
-                    Text("• «Учёба → Карточки»: нажмите на карточку, чтобы увидеть перевод; кнопка «Знаю» ставит слово на следующий интервал (10 минут → 1 день → 3 → 7 → 14 → 30 → 60 дней), «Ещё раз» возвращает слово в конец очереди.")
-                    Text("• «Учёба → Тест»: 10 случайных слов, выберите правильный перевод из четырёх вариантов; в конце — результат и список ошибок.")
-                    Text("• «Учёба → Прогресс»: сколько слов новых, к повторению и выучено, точность ответов.")
-                    Text("• Звёздочка ★ делает слово избранным (свайп вправо в списке слов или кнопка на карточке) — можно повторять только избранное.")
-                    Text("• Кнопка со значком динамика на карточке озвучивает английское слово.")
-                }
+                textSection(
+                    header: "help.studyHeader",
+                    keys: ["help.study1", "help.study2", "help.study3", "help.study4", "help.study5", "help.study6"],
+                    footnote: false
+                )
 
-                Section("Как импортировать слова из Excel") {
-                    Text("Файл .xlsx или .csv/.tsv. Первая строка — заголовки столбцов: Тематика, Английское слово, Перевод, Пример, Перевод примера. Обязательны только «Английское слово» и «Перевод». Если в книге несколько листов, берётся лист с названием «Words», иначе первый лист.")
+                Section {
+                    Text(L10n.t("help.import1"))
                         .font(.footnote)
-                    Text("На вкладке «Импорт» можно отправить себе готовый шаблон CSV, открыть его в Excel или Google Таблицах, заполнить и сохранить как .xlsx или .csv.")
+                    Text(L10n.t("help.import2"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                } header: {
+                    Text(L10n.t("help.importHeader"))
                 }
 
-                Section("Если слова не меняются") {
-                    Text("• iOS сама решает, когда обновлять виджет: интервалы меньше 15 минут могут срабатывать с задержкой.")
-                    Text("• Откройте приложение → «Настройки» → «Обновить виджет сейчас».")
-                    Text("• Проверьте, что нужные тематики включены в настройках и что в разделе «Тематики в виджете» нет пустого списка.")
-                    Text("• Предупреждение про App Group в настройках означает, что приложение и виджет не видят общие данные — пересоберите приложение с правильными entitlements.")
-                }
+                textSection(
+                    header: "help.troubleHeader",
+                    keys: ["help.trouble1", "help.trouble2", "help.trouble3", "help.trouble4"],
+                    footnote: false
+                )
 
-                Section("Установка без Mac") {
-                    Text("Сборка идёт в GitHub Actions, установка — через Sideloadly на Windows. Полная пошаговая инструкция — в файле README.md репозитория.")
+                Section {
+                    Text(L10n.t("help.install1"))
                         .font(.footnote)
-                    Text("Если App Group недоступен (бесплатный Apple ID), заполните «Облачную синхронизацию» на вкладке «Настройки» — виджет будет брать слова из вашего репозитория GitHub.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-
-                Section("Срок работы приложения на iPhone") {
-                    Text("С бесплатным Apple ID приложение, установленное через Xcode, работает на устройстве 7 дней, затем его нужно переустановить (⌘R в Xcode). С платным Apple Developer Program — 1 год.")
+                    Text(L10n.t("help.install2"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                } header: {
+                    Text(L10n.t("help.installHeader"))
+                }
+
+                Section {
+                    Text(L10n.t("help.expiry"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } header: {
+                    Text(L10n.t("help.expiryHeader"))
                 }
             }
-            .navigationTitle("Помощь")
+            .brandFormBackground()
+            .navigationTitle(L10n.t("help.title"))
+        }
+    }
+
+    private var widgetSteps: [String] {
+        (1...6).map { L10n.t("help.widgetStep\($0)") }
+    }
+
+    private func textSection(header: String, keys: [String], footnote: Bool) -> some View {
+        Section {
+            ForEach(keys, id: \.self) { key in
+                Text(L10n.t(key))
+            }
+        } header: {
+            Text(L10n.t(header))
         }
     }
 }
@@ -63,8 +80,9 @@ private struct HelpStep: View {
         HStack(alignment: .top, spacing: 10) {
             Text("\(number)")
                 .font(.caption.bold())
+                .foregroundStyle(Theme.primary)
                 .frame(width: 22, height: 22)
-                .background(Color.accentColor.opacity(0.2))
+                .background(Theme.softFill)
                 .clipShape(Circle())
             Text(text)
         }

@@ -116,17 +116,19 @@ enum CSVParser {
 }
 
 /// Содержимое шаблона CSV, который приложение предлагает заполнить в Excel.
+/// Колонки: Тематика, Английское слово, Definition (простыми словами), Перевод (необязательно),
+/// Пример, Перевод примера. В определениях не используем запятые, чтобы не усложнять шаблон.
 enum CSVTemplate {
     static let contents: String = {
         let rows: [String] = [
-            "Тематика,Английское слово,Перевод,Пример,Перевод примера",
-            "Еда,breakfast,завтрак,I have breakfast at 8 am.,Я завтракаю в 8 утра.",
-            "Еда,to order,заказывать,We ordered two coffees.,Мы заказали два кофе.",
-            "Путешествия,flight,рейс,Our flight is delayed.,Наш рейс задержан.",
-            "Путешествия,luggage,багаж,Where is the luggage?,Где находится багаж?",
-            "Работа,deadline,срок сдачи,The deadline is Friday.,Срок сдачи — пятница.",
-            "Работа,meeting,встреча,The meeting starts at 10.,Встреча начинается в 10.",
-            "Общая,serendipity,счастливая случайность,Finding this café was pure serendipity.,Найти это кафе было чистой случайностью.",
+            "Тематика,Английское слово,Definition,Перевод,Пример,Перевод примера",
+            "Еда,breakfast,the first meal of the day,завтрак,I have breakfast at 8 am.,Я завтракаю в 8 утра.",
+            "Еда,to order,to ask for food or a drink in a cafe,заказывать,We ordered two coffees.,Мы заказали два кофе.",
+            "Путешествия,flight,a journey in an airplane,рейс,Our flight is delayed.,Наш рейс задержан.",
+            "Путешествия,luggage,bags you take with you when you travel,багаж,Where is the luggage?,Где находится багаж?",
+            "Работа,deadline,the last time when work must be finished,срок сдачи,The deadline is Friday.,Срок сдачи — пятница.",
+            "Работа,meeting,a time when people come together to talk,встреча,The meeting starts at 10.,Встреча начинается в 10.",
+            "Общая,serendipity,a lucky thing that happens by chance,счастливая случайность,Finding this cafe was pure serendipity.,Найти это кафе было чистой случайностью.",
         ]
         return "\u{FEFF}" + rows.joined(separator: "\r\n") + "\r\n"
     }()

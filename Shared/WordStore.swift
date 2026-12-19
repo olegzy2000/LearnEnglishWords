@@ -212,6 +212,10 @@ final class WordStore {
                 }
                 var item = words[existingIndex]
                 var changed = false
+                if !row.definition.isEmpty, item.definition != row.definition {
+                    item.definition = row.definition
+                    changed = true
+                }
                 if !row.translation.isEmpty, item.translation != row.translation {
                     item.translation = row.translation
                     changed = true
@@ -234,6 +238,7 @@ final class WordStore {
                 let word = Word(
                     topic: row.topic,
                     english: row.english,
+                    definition: row.definition,
                     translation: row.translation,
                     example: row.example,
                     exampleTranslation: row.exampleTranslation

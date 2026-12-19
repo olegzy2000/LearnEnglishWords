@@ -9,47 +9,50 @@ struct SettingsView: View {
             Form {
                 if !library.isUsingAppGroup {
                     Section {
-                        Label("App Group недоступен: виджет не увидит слова напрямую. Настройте «Облачную синхронизацию» ниже (см. README).", systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(.orange)
+                        Label(L10n.t("settings.appGroupWarning"), systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(Theme.warning)
+                            .font(.footnote)
                     }
                 }
+
+                languageSection
 
                 CloudSyncSection()
 
                 Section {
-                    Picker("Интервал смены", selection: intervalBinding) {
+                    Picker(L10n.t("settings.interval"), selection: intervalBinding) {
                         ForEach(AppConfig.intervalOptions) { option in
-                            Text(option.title).tag(option.seconds)
+                            Text(L10n.intervalTitle(option.minutes)).tag(option.seconds)
                         }
                     }
-                    Toggle("Перемешивать слова", isOn: shuffleBinding)
-                    Toggle("Показывать перевод", isOn: showTranslationBinding)
+                    Toggle(L10n.t("settings.shuffle"), isOn: shuffleBinding)
+                    Toggle(L10n.t("settings.showTranslation"), isOn: showTranslationBinding)
                 } header: {
-                    Text("Ротация слов")
+                    Text(L10n.t("settings.rotationHeader"))
                 } footer: {
-                    Text("Виджет сам меняет слово по расписанию. Интервалы меньше 15 минут могут срабатывать с задержкой: момент обновления выбирает iOS.")
+                    Text(L10n.t("settings.rotationFooter"))
                 }
 
                 Section {
                     if library.topics.isEmpty {
-                        Text("Добавьте слова — здесь появятся тематики.")
+                        Text(L10n.t("settings.addWordsFirst"))
                             .foregroundStyle(.secondary)
                     } else {
                         ForEach(library.topics, id: \.self) { topic in
                             Toggle(topic, isOn: topicBinding(topic))
                         }
-                        Button("Включить все тематики") {
+                        Button(L10n.t("settings.enableAll")) {
                             library.enableAllTopics()
                         }
                         .disabled(library.settings.enabledTopics == nil)
                     }
                 } header: {
-                    Text("Тематики в виджете")
+                    Text(L10n.t("settings.topicsHeader"))
                 } footer: {
-                    Text("Виджет показывает слова только из включённых тематик.")
+                    Text(L10n.t("settings.topicsFooter"))
                 }
 
-                Section("Предпросмотр на экране блокировки") {
+                Section(L10n.t("settings.previewHeader")) {
                     WordPreviewCard(words: library.activeWords, settings: library.settings)
                         .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
                 }
@@ -58,15 +61,44 @@ struct SettingsView: View {
                     Button {
                         library.reloadWidgets()
                     } label: {
-                        Label("Обновить виджет сейчас", systemImage: "arrow.clockwise")
+                        Label(L10n.t("settings.refreshWidget"), systemImage: "arrow.clockwise")
                     }
                 } footer: {
-                    Text("Если на экране блокировки слово не поменялось — нажмите эту кнопку.")
+                    Text(L10n.t("settings.refreshFooter"))
                 }
             }
-            .navigationTitle("Настройки")
+            .brandFormBackground()
+            .tint(Theme.primary)
+            .navigationTitle(L10n.t("settings.title"))
         }
     }
+
+    // MARK: - Язык интерфейса
+
+    private var languageSection: some View {
+        Section {
+            Picker(L10n.t("settings.languageHeader"), selection: languageBinding) {
+                Text("English").tag("en")
+                Text("Русский").tag("ru")
+            }
+            .pickerStyle(.segmented)
+        } header: {
+            Text(L10n.t("settings.languageHeader"))
+        } footer: {
+            Text(L10n.t("settings.languageFooter"))
+        }
+    }
+
+    private var languageBinding: Binding<String> {
+        Binding(
+            get: { library.settings.language },
+            set: { newValue in
+                library.updateSettings { $0.language = newValue }
+            }
+        )
+    }
+
+    // MARK: - Привязки настроек
 
     private var intervalBinding: Binding<Int> {
         Binding(
@@ -127,9 +159,9 @@ struct WordPreviewCard: View {
                 .foregroundStyle(.secondary)
 
                 if words.isEmpty {
-                    Text("Нет активных слов")
+                    Text(L10n.t("preview.noActive"))
                         .font(.headline)
-                    Text("Добавьте слова или включите тематики выше.")
+                    Text(L10n.t("preview.noActiveHint"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
@@ -137,18 +169,18 @@ struct WordPreviewCard: View {
                     Text(word.english)
                         .font(.headline)
                     if settings.showTranslation {
-                        Text(word.translation)
+                        Text(word.translationOrDefinition)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
-                    Text("Следующее слово через \(countdownText(slot: slot, interval: interval, now: context.date))")
+                    Text(L10n.f("preview.nextIn", countdownText(slot: slot, interval: interval, now: context.date)))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(UIColor.secondarySystemBackground))
+            .background(Theme.softFill)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
@@ -183,40 +215,40 @@ struct CloudSyncSection: View {
     var body: some View {
         Section {
             if !isCloudURLConfigured {
-                Label("В Shared/Word.swift не заполнен AppConfig.cloudSyncURLString — виджет не сможет скачать слова из облака. Инструкция в README.", systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
+                Label(L10n.t("cloud.notConfigured"), systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(Theme.warning)
                     .font(.footnote)
             }
-            TextField("Репозиторий GitHub (логин/репозиторий)", text: $config.repository)
+            TextField(L10n.t("cloud.repo"), text: $config.repository)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            TextField("Ветка", text: $config.branch)
+            TextField(L10n.t("cloud.branch"), text: $config.branch)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            TextField("Путь к файлу", text: $config.path)
+            TextField(L10n.t("cloud.path"), text: $config.path)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            SecureField("Токен GitHub (fine-grained, Contents: Read and write)", text: $config.token)
+            SecureField(L10n.t("cloud.token"), text: $config.token)
             Button {
                 upload()
             } label: {
                 if isUploading {
                     HStack {
                         ProgressView()
-                        Text("Выгружаю…")
+                        Text(L10n.t("cloud.uploading"))
                     }
                 } else {
-                    Label("Выгрузить слова и настройки в облако", systemImage: "icloud.and.arrow.up")
+                    Label(L10n.t("cloud.upload"), systemImage: "icloud.and.arrow.up")
                 }
             }
             .disabled(isUploading)
         } header: {
-            Text("Облачная синхронизация")
+            Text(L10n.t("cloud.header"))
         } footer: {
-            Text("Нужна только если App Group недоступен (бесплатный Apple ID). Приложение выгружает слова в ваш публичный репозиторий GitHub, виджет скачивает их по ссылке из AppConfig.cloudSyncURLString. Токен хранится только на устройстве.")
+            Text(L10n.t("cloud.footer"))
         }
-        .alert("Синхронизация", isPresented: messageBinding) {
-            Button("OK", role: .cancel) { uploadMessage = nil }
+        .alert(L10n.t("cloud.alertTitle"), isPresented: messageBinding) {
+            Button(L10n.t("common.ok"), role: .cancel) { uploadMessage = nil }
         } message: {
             Text(uploadMessage ?? "")
         }
@@ -237,7 +269,7 @@ struct CloudSyncSection: View {
             do {
                 try await CloudSyncService.upload(snapshot: snapshot, config: config)
                 library.reloadWidgets()
-                uploadMessage = "Выгружено слов: \(snapshot.words.count). Виджет обновится в ближайшие минуты (проверьте экран блокировки)."
+                uploadMessage = L10n.f("cloud.uploaded", snapshot.words.count)
             } catch {
                 uploadMessage = error.localizedDescription
             }

@@ -19,6 +19,13 @@ final class LibraryViewModel: ObservableObject {
         self.isUsingAppGroup = store.isUsingAppGroup
         self.words = store.loadWords()
         self.settings = store.loadSettings()
+        if let demoLanguage = DemoMode.languageOverride, let language = AppLanguage(rawValue: demoLanguage) {
+            // Демо-режим (скриншоты): язык меняется только в памяти, в настройки не сохраняется.
+            self.settings.language = demoLanguage
+            L10n.language = language
+        } else {
+            L10n.language = AppLanguage(rawValue: self.settings.language) ?? .en
+        }
     }
 
     // MARK: - Производные данные
@@ -49,7 +56,7 @@ final class LibraryViewModel: ObservableObject {
         var newWord = word
         let cleanTopic = newWord.topic.trimmingCharacters(in: .whitespacesAndNewlines)
         if cleanTopic.isEmpty {
-            newWord.topic = AppConfig.defaultTopic
+            newWord.topic = L10n.defaultTopic
         } else {
             newWord.topic = cleanTopic
         }
@@ -61,7 +68,7 @@ final class LibraryViewModel: ObservableObject {
         guard let index = words.firstIndex(where: { $0.id == word.id }) else { return }
         var updated = word
         let cleanTopic = updated.topic.trimmingCharacters(in: .whitespacesAndNewlines)
-        updated.topic = cleanTopic.isEmpty ? AppConfig.defaultTopic : cleanTopic
+        updated.topic = cleanTopic.isEmpty ? L10n.defaultTopic : cleanTopic
         words[index] = updated
         persistWords()
     }
@@ -91,6 +98,7 @@ final class LibraryViewModel: ObservableObject {
         mutate(&updated)
         settings = updated
         store.saveSettings(updated)
+        L10n.language = AppLanguage(rawValue: updated.language) ?? .en
         reloadWidgets()
     }
 
@@ -169,7 +177,7 @@ final class LibraryViewModel: ObservableObject {
 }
 
 /// Демо-режим для скриншотов и симулятора: запуск с аргументами
-/// `-demoSeed -demoScreen <words|study|studyBack|quiz|progress|import|settings|help>`.
+/// `-demoSeed -demoScreen <words|study|studyDef|studyBack|quiz|progress|import|settings|help> [-demoLang en|ru]`.
 enum DemoMode {
     private static var arguments: [String] { ProcessInfo.processInfo.arguments }
 
@@ -182,9 +190,17 @@ enum DemoMode {
         return ""
     }
 
+    /// Язык интерфейса для демо-режима: `-demoLang en` или `-demoLang ru`.
+    static var languageOverride: String? {
+        if let index = arguments.firstIndex(of: "-demoLang"), index + 1 < arguments.count {
+            return arguments[index + 1]
+        }
+        return nil
+    }
+
     static var initialTab: Int {
         switch screen {
-        case "study", "studyBack", "quiz", "progress": return 1
+        case "study", "studyDef", "studyBack", "quiz", "progress": return 1
         case "import": return 2
         case "settings": return 3
         case "help": return 4
@@ -200,7 +216,16 @@ enum DemoMode {
         }
     }
 
-    static var flashcardsStartFlipped: Bool { screen == "studyBack" }
+    /// Сколько дополнительных стадий карточки открыто при старте:
+    /// 0 — только слово, 1 — + определение, 2 — + перевод.
+    static var initialRevealStage: Int {
+        switch screen {
+        case "studyDef": return 1
+        case "studyBack": return 2
+        default: return 0
+        }
+    }
+
     static var quizAutoStart: Bool { screen == "quiz" }
 
     /// Наполняет хранилище примерами, если оно пустое.
@@ -210,42 +235,56 @@ enum DemoMode {
         let day: TimeInterval = 24 * 60 * 60
         let hour: TimeInterval = 60 * 60
         let demo: [Word] = [
-            Word(topic: "Еда", english: "breakfast", translation: "завтрак",
+            Word(topic: "Food", english: "breakfast",
+                 definition: "the first meal of the day, eaten in the morning", translation: "завтрак",
                  example: "I have breakfast at 8 am.", exampleTranslation: "Я завтракаю в 8 утра.",
                  reviewLevel: 6, reviewDueDate: now.addingTimeInterval(5 * day), isFavorite: true, correctCount: 8, wrongCount: 1),
-            Word(topic: "Еда", english: "to order", translation: "заказывать",
+            Word(topic: "Food", english: "to order",
+                 definition: "to ask for food or a drink in a café or restaurant", translation: "заказывать",
                  example: "We ordered two coffees.", exampleTranslation: "Мы заказали два кофе.",
                  reviewLevel: 2, reviewDueDate: now.addingTimeInterval(-day), correctCount: 3, wrongCount: 2),
-            Word(topic: "Еда", english: "delicious", translation: "вкусный",
+            Word(topic: "Food", english: "delicious",
+                 definition: "tasting very good", translation: "вкусный",
                  example: "The soup is delicious.", exampleTranslation: "Суп очень вкусный."),
-            Word(topic: "Еда", english: "receipt", translation: "чек",
+            Word(topic: "Food", english: "receipt",
+                 definition: "a piece of paper that shows you paid for something", translation: "чек",
                  example: "Could I have the receipt, please?", exampleTranslation: "Можно чек, пожалуйста?",
                  isFavorite: true),
-            Word(topic: "Путешествия", english: "flight", translation: "рейс",
+            Word(topic: "Travel", english: "flight",
+                 definition: "a journey in an airplane", translation: "рейс",
                  example: "Our flight is delayed.", exampleTranslation: "Наш рейс задержан.",
                  reviewLevel: 7, reviewDueDate: now.addingTimeInterval(-day), isFavorite: true, correctCount: 10, wrongCount: 0),
-            Word(topic: "Путешествия", english: "luggage", translation: "багаж",
+            Word(topic: "Travel", english: "luggage",
+                 definition: "bags and cases you take with you when you travel", translation: "багаж",
                  example: "Where is the luggage?", exampleTranslation: "Где находится багаж?",
                  reviewLevel: 1, reviewDueDate: now.addingTimeInterval(-2 * hour), correctCount: 2, wrongCount: 1),
-            Word(topic: "Путешествия", english: "delayed", translation: "задержанный",
+            Word(topic: "Travel", english: "delayed",
+                 definition: "happening later than planned", translation: "задержанный",
                  example: "The train is delayed by ten minutes.", exampleTranslation: "Поезд задержан на десять минут."),
-            Word(topic: "Путешествия", english: "boarding pass", translation: "посадочный талон",
+            Word(topic: "Travel", english: "boarding pass",
+                 definition: "a card you show before you get on a plane", translation: "посадочный талон",
                  example: "Show your boarding pass at the gate.", exampleTranslation: "Покажите посадочный талон на выходе.",
                  isFavorite: true),
-            Word(topic: "Работа", english: "deadline", translation: "срок сдачи",
+            Word(topic: "Work", english: "deadline",
+                 definition: "the last day or time when work must be finished", translation: "срок сдачи",
                  example: "The deadline is Friday.", exampleTranslation: "Срок сдачи — пятница.",
                  reviewLevel: 3, reviewDueDate: now.addingTimeInterval(-day), correctCount: 5, wrongCount: 2),
-            Word(topic: "Работа", english: "meeting", translation: "встреча",
+            Word(topic: "Work", english: "meeting",
+                 definition: "a time when people come together to talk about work", translation: "встреча",
                  example: "The meeting starts at 10.", exampleTranslation: "Встреча начинается в 10.",
                  reviewLevel: 6, reviewDueDate: now.addingTimeInterval(2 * day), correctCount: 7, wrongCount: 0),
-            Word(topic: "Работа", english: "colleague", translation: "коллега",
+            Word(topic: "Work", english: "colleague",
+                 definition: "a person you work with", translation: "коллега",
                  example: "My colleague helps me with the report.", exampleTranslation: "Мой коллега помогает мне с отчётом."),
-            Word(topic: "Работа", english: "to hire", translation: "нанимать",
+            Word(topic: "Work", english: "to hire",
+                 definition: "to give someone a job", translation: "нанимать",
                  example: "The company hired two engineers.", exampleTranslation: "Компания наняла двух инженеров."),
-            Word(topic: "Общая", english: "serendipity", translation: "счастливая случайность",
+            Word(topic: "General", english: "serendipity",
+                 definition: "finding something good by chance, without looking for it", translation: "счастливая случайность",
                  example: "Finding this café was pure serendipity.", exampleTranslation: "Найти это кафе было чистой случайностью.",
                  reviewLevel: 4, reviewDueDate: now.addingTimeInterval(-day), isFavorite: true, correctCount: 4, wrongCount: 3),
-            Word(topic: "Общая", english: "curious", translation: "любопытный",
+            Word(topic: "General", english: "curious",
+                 definition: "wanting to know or learn about something", translation: "любопытный",
                  example: "She is curious about everything.", exampleTranslation: "Она любопытна ко всему."),
         ]
         store.saveWords(demo)

@@ -27,6 +27,9 @@
 		3A0000000000000000000012 /* CloudSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000025 /* CloudSyncService.swift */; };
 		3A0000000000000000000013 /* StudyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000003 /* StudyEngine.swift */; };
 		3A0000000000000000000014 /* StudyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000017 /* StudyView.swift */; };
+		3A0000000000000000000015 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000004 /* Theme.swift */; };
+		3A0000000000000000000016 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000005 /* Localization.swift */; };
+		3A0000000000000000000017 /* LocalizationExtra.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000006 /* LocalizationExtra.swift */; };
 		4A0000000000000000000001 /* LearnWordsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000041 /* LearnWordsWidget.swift */; };
 		4A0000000000000000000002 /* Word.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000051 /* Word.swift */; };
 		4A0000000000000000000003 /* WordStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000052 /* WordStore.swift */; };
@@ -61,6 +64,9 @@
 		2A0000000000000000000001 /* LearnWordsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearnWordsApp.swift; sourceTree = "<group>"; };
 		2A0000000000000000000002 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
 		2A0000000000000000000003 /* StudyEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyEngine.swift; sourceTree = "<group>"; };
+		2A0000000000000000000004 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		2A0000000000000000000005 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
+		2A0000000000000000000006 /* LocalizationExtra.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationExtra.swift; sourceTree = "<group>"; };
 		2A0000000000000000000011 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		2A0000000000000000000012 /* WordsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordsView.swift; sourceTree = "<group>"; };
 		2A0000000000000000000013 /* WordEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordEditorView.swift; sourceTree = "<group>"; };
@@ -131,6 +137,9 @@
 				2A0000000000000000000001 /* LearnWordsApp.swift */,
 				2A0000000000000000000002 /* Library.swift */,
 				2A0000000000000000000003 /* StudyEngine.swift */,
+				2A0000000000000000000004 /* Theme.swift */,
+				2A0000000000000000000005 /* Localization.swift */,
+				2A0000000000000000000006 /* LocalizationExtra.swift */,
 				1A0000000000000000000007 /* Views */,
 				1A0000000000000000000008 /* Services */,
 				2A0000000000000000000031 /* Assets.xcassets */,
@@ -308,6 +317,9 @@
 				3A0000000000000000000012 /* CloudSyncService.swift in Sources */,
 				3A0000000000000000000013 /* StudyEngine.swift in Sources */,
 				3A0000000000000000000014 /* StudyView.swift in Sources */,
+				3A0000000000000000000015 /* Theme.swift in Sources */,
+				3A0000000000000000000016 /* Localization.swift in Sources */,
+				3A0000000000000000000017 /* LocalizationExtra.swift in Sources */,
 				3A000000000000000000000D /* Word.swift in Sources */,
 				3A000000000000000000000E /* WordStore.swift in Sources */,
 				3A000000000000000000000F /* WordRotator.swift in Sources */,

@@ -29,11 +29,26 @@ enum StudyEngine {
         return due <= now
     }
 
+    static func status(for word: Word, now: Date = Date()) -> StudyStatus {
+        if isLearned(word) { return .learned }
+        if isNew(word) { return .new }
+        if isDue(word, now: now) { return .due }
+        return .reviewing
+    }
+
     static func statusTitle(for word: Word, now: Date = Date()) -> String {
-        if isLearned(word) { return "выучено" }
-        if isNew(word) { return "новое" }
-        if isDue(word, now: now) { return "к повторению" }
-        return "повторение"
+        status(for: word, now: now).title
+    }
+
+    // MARK: - Стадии карточки
+
+    /// Стадии карточки: слово → определение на простом английском → русский перевод.
+    /// Стадия перевода отсутствует, если перевод не заполнен.
+    static func cardStages(for word: Word) -> [CardStage] {
+        var stages: [CardStage] = [.word]
+        if !word.definition.isEmpty { stages.append(.definition) }
+        if !word.translation.isEmpty { stages.append(.translation) }
+        return stages
     }
 
     // MARK: - Оценка ответа
@@ -111,28 +126,76 @@ enum StudyEngine {
     struct QuizQuestion: Identifiable, Equatable {
         let id = UUID()
         let word: Word
+        /// true — вопрос на русский перевод; false — на английское определение.
+        let usesTranslation: Bool
         let options: [String]
         let correctIndex: Int
     }
 
-    /// Случайные вопросы с 4 вариантами перевода (переводы других слов).
+    /// Правильный ответ слова: русский перевод, а если его нет — определение.
+    static func answerText(for word: Word) -> String {
+        word.translation.isEmpty ? word.definition : word.translation
+    }
+
+    /// Случайные вопросы с 4 вариантами ответа: переводы (или определения) других слов.
     /// Если слов меньше двух или варианты не собираются — возвращает меньше вопросов.
     static func makeQuiz(from words: [Word], questionCount: Int = 10) -> [QuizQuestion] {
-        guard words.count >= 2 else { return [] }
+        let quizable = words.filter { !answerText(for: $0).isEmpty }
+        guard quizable.count >= 2 else { return [] }
         var generator = SystemRandomNumberGenerator()
-        let pool = words.shuffled(using: &generator)
+        let pool = quizable.shuffled(using: &generator)
         let chosen = Array(pool.prefix(min(questionCount, pool.count)))
         var questions: [QuizQuestion] = []
         for word in chosen {
-            let translations = Set(words.filter { $0.id != word.id }.map { $0.translation })
-            var distractors = Array(translations.filter { $0 != word.translation })
+            let answer = answerText(for: word)
+            let usesTranslation = !word.translation.isEmpty
+
+            func candidates(translation: Bool) -> [String] {
+                Set(quizable.compactMap { other -> String? in
+                    guard other.id != word.id else { return nil }
+                    guard (!other.translation.isEmpty) == translation else { return nil }
+                    let text = answerText(for: other)
+                    return text == answer ? nil : text
+                }).map { $0 }
+            }
+
+            var distractors = candidates(translation: usesTranslation)
             distractors.shuffle(using: &generator)
             var options = Array(distractors.prefix(3))
-            options.append(word.translation)
+            if options.count < 3 {
+                var fallback = candidates(translation: !usesTranslation)
+                fallback.removeAll { options.contains($0) }
+                fallback.shuffle(using: &generator)
+                options.append(contentsOf: fallback.prefix(3 - options.count))
+            }
+            options.append(answer)
             options.shuffle(using: &generator)
-            guard let correctIndex = options.firstIndex(of: word.translation) else { continue }
-            questions.append(QuizQuestion(word: word, options: options, correctIndex: correctIndex))
+            guard let correctIndex = options.firstIndex(of: answer) else { continue }
+            questions.append(QuizQuestion(word: word, usesTranslation: usesTranslation, options: options, correctIndex: correctIndex))
         }
         return questions
     }
+}
+
+/// Статус слова для списка и бейджей.
+enum StudyStatus {
+    case new, due, reviewing, learned
+
+    var title: String {
+        switch self {
+        case .learned: return L10n.t("status.learned")
+        case .new: return L10n.t("status.new")
+        case .due: return L10n.t("status.due")
+        case .reviewing: return L10n.t("status.reviewing")
+        }
+    }
+}
+
+/// Стадия показа карточки слова.
+enum CardStage: Int, CaseIterable, Identifiable {
+    case word = 0
+    case definition = 1
+    case translation = 2
+
+    var id: Int { rawValue }
 }
