@@ -38,6 +38,7 @@
 		4A0000000000000000000005 /* KeychainSharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000054 /* KeychainSharedStore.swift */; };
 		3A000000000000000000001A /* WordActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000055 /* WordActivity.swift */; };
 		3A000000000000000000001B /* LiveActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000056 /* LiveActivityController.swift */; };
+		3A000000000000000000001C /* WordLookupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000057 /* WordLookupService.swift */; };
 		4A0000000000000000000006 /* WordActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000055 /* WordActivity.swift */; };
 /* End PBXBuildFile section */
 
@@ -96,6 +97,7 @@
 		2A0000000000000000000054 /* KeychainSharedStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainSharedStore.swift; sourceTree = "<group>"; };
 		2A0000000000000000000055 /* WordActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordActivity.swift; sourceTree = "<group>"; };
 		2A0000000000000000000056 /* LiveActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityController.swift; sourceTree = "<group>"; };
+		2A0000000000000000000057 /* WordLookupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordLookupService.swift; sourceTree = "<group>"; };
 		2A0000000000000000000061 /* words_template.csv */ = {isa = PBXFileReference; lastKnownFileType = text; path = words_template.csv; sourceTree = "<group>"; };
 		2A0000000000000000000070 /* LearnWords.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LearnWords.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2A0000000000000000000071 /* LearnWordsWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LearnWordsWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -202,6 +204,7 @@
 				2A0000000000000000000023 /* XlsxReader.swift */,
 				2A0000000000000000000024 /* ZipReader.swift */,
 				2A0000000000000000000025 /* WordsExporter.swift */,
+				2A0000000000000000000057 /* WordLookupService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -337,6 +340,7 @@
 				3A0000000000000000000019 /* KeychainSharedStore.swift in Sources */,
 				3A000000000000000000001A /* WordActivity.swift in Sources */,
 				3A000000000000000000001B /* LiveActivityController.swift in Sources */,
+				3A000000000000000000001C /* WordLookupService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

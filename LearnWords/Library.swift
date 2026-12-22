@@ -52,11 +52,6 @@ final class LibraryViewModel: ObservableObject {
 
     // MARK: - Производные данные
 
-    /// Группы общего Keychain, вычисленные для текущей подписи (диагностика в настройках).
-    var sharedKeychainGroups: String {
-        KeychainSharedStore.shared.resolvedGroups.joined(separator: ", ")
-    }
-
     /// Все тематики, отсортированные по алфавиту.
     var topics: [String] {
         Array(Set(words.map { $0.topic })).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
@@ -78,6 +73,17 @@ final class LibraryViewModel: ObservableObject {
     }
 
     // MARK: - Редактирование слов
+
+    /// Слово с таким же английским текстом (без учёта регистра) — для проверки дублей
+    /// перед добавлением. При редактировании само слово исключается по `id`.
+    func existingWord(english: String, excluding id: UUID? = nil) -> Word? {
+        let key = english.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !key.isEmpty else { return nil }
+        return words.first { word in
+            word.id != id &&
+            word.english.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == key
+        }
+    }
 
     func addWord(_ word: Word) {
         var newWord = word

@@ -84,7 +84,6 @@ enum LocalizationCore {
         "study.modeProgress": ("Progress", "Прогресс"),
         "study.noWordsTitle": ("No words yet", "Слов пока нет"),
         "study.noWordsSubtitle": ("Add words on the Words tab or import a file, then come back to study.", "Добавьте слова на вкладке «Слова» или импортируйте файл — и возвращайтесь повторять."),
-        "study.allTopics": ("All topics", "Все тематики"),
         "study.favorites": ("★ Favorites", "★ Избранное"),
         "study.sessionDoneTitle": ("Session complete", "Сессия завершена"),
         "study.sessionDoneDetails": ("Correct: %d\nAgain: %d", "Верных ответов: %d\n«Ещё раз»: %d"),
@@ -130,7 +129,6 @@ enum LocalizationCore {
         "progress.favorites": ("Favorites", "В избранном"),
         "progress.path": ("Study progress", "Ход изучения"),
         "progress.pathDetails": ("Learned %d of %d words. Correct answers: %d, mistakes: %d.", "Выучено %d из %d слов. Верных ответов: %d, ошибок: %d."),
-        "progress.intervals": ("Review intervals: 10 minutes → 1 day → 3 days → 7 days → 14 days → 30 days → 60 days. Again resets the word to the start.", "Интервалы повторения: 10 минут → 1 день → 3 дня → 7 дней → 14 дней → 30 дней → 60 дней. Ответ «Ещё раз» возвращает слово в начало."),
 
         // Редактор слова
         "editor.titleNew": ("New word", "Новое слово"),
@@ -146,6 +144,16 @@ enum LocalizationCore {
         "editor.exampleHeader": ("Example (optional)", "Пример (необязательно)"),
         "editor.examplePlaceholder": ("Example sentence", "Предложение с примером"),
         "editor.exampleTranslationPlaceholder": ("Translation of the example", "Перевод примера"),
+        "editor.autofillHeader": ("Autofill", "Автозаполнение"),
+        "editor.autofillFooter": ("Translation from Google Translate, definitions from dictionaryapi.dev. Tap a suggestion to insert it into an empty field.", "Перевод — из Google Translate, определения — из dictionaryapi.dev. Нажмите на вариант, чтобы подставить его в пустое поле."),
+        "editor.fieldDefinition": ("Definition", "Определение"),
+        "editor.fieldTranslation": ("Translation", "Перевод"),
+        "editor.fieldExample": ("Example", "Пример"),
+        "editor.fieldExampleTranslation": ("Example translation", "Перевод примера"),
+        "editor.duplicateTitle": ("Word already exists", "Такое слово уже есть"),
+        "editor.duplicateMessage": ("This word is already in the list — topic: %@ · %@", "Такое слово уже есть в списке — тематика: %@ · %@"),
+        "editor.duplicateHint": ("Already in the list (topic: %@)", "Уже есть в списке (тематика: %@)"),
+        "editor.duplicateEmptyValue": ("no definition", "нет определения"),
 
         // Интервалы смены слов
         "interval.1": ("Every minute", "Каждую минуту"),

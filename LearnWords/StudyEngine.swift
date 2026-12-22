@@ -20,8 +20,10 @@ enum StudyEngine {
         word.reviewLevel == 0 && word.reviewDueDate == nil
     }
 
+    /// Слово выучено, если на него ответили верно (уровень ≥ 1). Ответ «Ещё раз»
+    /// сбрасывает уровень к нулю — слово снова считается невыученным.
     static func isLearned(_ word: Word) -> Bool {
-        word.reviewLevel >= reviewIntervals.count
+        word.reviewLevel >= 1
     }
 
     static func isDue(_ word: Word, now: Date = Date()) -> Bool {
@@ -30,9 +32,9 @@ enum StudyEngine {
     }
 
     static func status(for word: Word, now: Date = Date()) -> StudyStatus {
-        if isLearned(word) { return .learned }
         if isNew(word) { return .new }
         if isDue(word, now: now) { return .due }
+        if isLearned(word) { return .learned }
         return .reviewing
     }
 
@@ -150,23 +152,39 @@ enum StudyEngine {
             let answer = answerText(for: word)
             let usesTranslation = !word.translation.isEmpty
 
-            func candidates(translation: Bool) -> [String] {
+            /// Варианты ответа из других слов: sameTopic == true — только из тематики
+            /// текущего слова, false — из остальных тематик.
+            func candidates(translation: Bool, sameTopic: Bool) -> [String] {
                 Set(quizable.compactMap { other -> String? in
                     guard other.id != word.id else { return nil }
+                    guard sameTopic == (other.topic == word.topic) else { return nil }
                     guard (!other.translation.isEmpty) == translation else { return nil }
                     let text = answerText(for: other)
                     return text == answer ? nil : text
                 }).map { $0 }
             }
 
-            var distractors = candidates(translation: usesTranslation)
+            // Сначала варианты из той же тематики, затем — из остальных.
+            var distractors = candidates(translation: usesTranslation, sameTopic: true)
             distractors.shuffle(using: &generator)
             var options = Array(distractors.prefix(3))
             if options.count < 3 {
-                var fallback = candidates(translation: !usesTranslation)
-                fallback.removeAll { options.contains($0) }
-                fallback.shuffle(using: &generator)
-                options.append(contentsOf: fallback.prefix(3 - options.count))
+                var sameTopicFallback = candidates(translation: !usesTranslation, sameTopic: true)
+                sameTopicFallback.removeAll { options.contains($0) }
+                sameTopicFallback.shuffle(using: &generator)
+                options.append(contentsOf: sameTopicFallback.prefix(3 - options.count))
+            }
+            if options.count < 3 {
+                var otherTopics = candidates(translation: usesTranslation, sameTopic: false)
+                otherTopics.removeAll { options.contains($0) }
+                otherTopics.shuffle(using: &generator)
+                options.append(contentsOf: otherTopics.prefix(3 - options.count))
+            }
+            if options.count < 3 {
+                var otherTopicsFallback = candidates(translation: !usesTranslation, sameTopic: false)
+                otherTopicsFallback.removeAll { options.contains($0) }
+                otherTopicsFallback.shuffle(using: &generator)
+                options.append(contentsOf: otherTopicsFallback.prefix(3 - options.count))
             }
             options.append(answer)
             options.shuffle(using: &generator)

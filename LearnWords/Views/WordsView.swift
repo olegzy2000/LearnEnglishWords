@@ -184,13 +184,6 @@ struct WordsView: View {
     private var topicChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                Button {
-                    selectedTopic = nil
-                } label: {
-                    ChipLabel(title: L10n.t("study.allTopics"), isOn: selectedTopic == nil)
-                }
-                .buttonStyle(.plain)
-
                 ForEach(library.topics, id: \.self) { topic in
                     Button {
                         selectedTopic = (selectedTopic == topic) ? nil : topic

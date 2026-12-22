@@ -122,7 +122,23 @@ struct FlashcardsView: View {
         .onAppear {
             guard !isStarted else { return }
             isStarted = true
+            // «Все тематики» по умолчанию: выбраны все существующие тематики,
+            // чипы снимают или добавляют тематику в текущую сессию.
+            if selectedTopics.isEmpty {
+                selectedTopics = Set(library.topics)
+            }
             startSession()
+        }
+        .onChange(of: library.topics) { oldTopics, newTopics in
+            // Новая тематика подхватывается выбранной, исчезнувшие убираются из выбора.
+            let added = Set(newTopics).subtracting(Set(oldTopics))
+            if !added.isEmpty {
+                selectedTopics.formUnion(added)
+            }
+            selectedTopics.formIntersection(Set(newTopics))
+            if selectedTopics.isEmpty, !newTopics.isEmpty {
+                selectedTopics = Set(newTopics)
+            }
         }
     }
 
@@ -398,14 +414,6 @@ struct FlashcardsView: View {
     private var topicFilterBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                Button {
-                    selectedTopics = []
-                    startSession()
-                } label: {
-                    ChipLabel(title: L10n.t("study.allTopics"), isOn: selectedTopics.isEmpty)
-                }
-                .buttonStyle(.plain)
-
                 ForEach(library.topics, id: \.self) { topic in
                     Button {
                         toggleTopic(topic)
@@ -431,6 +439,10 @@ struct FlashcardsView: View {
     private func toggleTopic(_ topic: String) {
         if selectedTopics.contains(topic) {
             selectedTopics.remove(topic)
+            // Пустой выбор не оставляем: сняли последнюю тематику — снова выбраны все.
+            if selectedTopics.isEmpty {
+                selectedTopics = Set(library.topics)
+            }
         } else {
             selectedTopics.insert(topic)
         }
@@ -777,11 +789,6 @@ struct StudyProgressView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .cardStyle()
-
-                Text(L10n.t("progress.intervals"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 4)
             }
             .padding(16)
         }
