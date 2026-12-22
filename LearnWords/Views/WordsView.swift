@@ -3,7 +3,9 @@ import SwiftUI
 struct WordsView: View {
     @EnvironmentObject private var library: LibraryViewModel
     @State private var searchText = ""
-    @State private var selectedTopic: String? = nil
+    /// Выбранные тематики фильтра (несколько); пусто — показываются все слова.
+    @State private var selectedTopics: Set<String> = []
+    @State private var isTopicPickerPresented = false
     @State private var editorWord: Word?
     @State private var isAddingWord = false
     @State private var showDeleteAllDialog = false
@@ -62,6 +64,10 @@ struct WordsView: View {
             .sheet(item: $editorWord) { word in
                 WordEditorView(word: word)
             }
+            .sheet(isPresented: $isTopicPickerPresented) {
+                TopicPickerView(topics: library.topics, selection: $selectedTopics)
+                    .presentationDetents([.medium, .large])
+            }
             .confirmationDialog(L10n.t("words.deleteAllTitle"), isPresented: $showDeleteAllDialog, titleVisibility: .visible) {
                 Button(L10n.t("common.deleteAll"), role: .destructive) { library.deleteAllWords() }
                 Button(L10n.t("common.cancel"), role: .cancel) { }
@@ -73,6 +79,10 @@ struct WordsView: View {
             }
             .onChange(of: library.words) { _, _ in
                 prepareExport()
+            }
+            .onChange(of: library.topics) { _, newTopics in
+                // Убранные тематики убираем и из фильтра.
+                selectedTopics.formIntersection(Set(newTopics))
             }
         }
     }
@@ -181,14 +191,24 @@ struct WordsView: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Сколько тематик показывается в открытом списке (остальные — через «All»).
+    private let maxVisibleTopics = 10
+
     private var topicChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(library.topics, id: \.self) { topic in
+                Button {
+                    isTopicPickerPresented = true
+                } label: {
+                    allTopicsChip
+                }
+                .buttonStyle(.plain)
+
+                ForEach(visibleTopics, id: \.self) { topic in
                     Button {
-                        selectedTopic = (selectedTopic == topic) ? nil : topic
+                        toggleTopic(topic)
                     } label: {
-                        ChipLabel(title: topic, isOn: selectedTopic == topic)
+                        ChipLabel(title: topic, isOn: selectedTopics.contains(topic))
                     }
                     .buttonStyle(.plain)
                 }
@@ -198,13 +218,43 @@ struct WordsView: View {
         }
     }
 
+    /// Чип «All»: открывает выпадающий список всех тематик с поиском и выбором нескольких.
+    private var allTopicsChip: some View {
+        HStack(spacing: 4) {
+            Text(L10n.t("words.allTopics"))
+            Image(systemName: "chevron.down")
+                .font(.system(size: 10, weight: .bold))
+        }
+        .font(.system(.subheadline, design: .rounded).weight(.semibold))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(selectedTopics.isEmpty ? Theme.cta : Theme.softFill)
+        .foregroundStyle(selectedTopics.isEmpty ? Color.white : Theme.textPrimary)
+        .clipShape(Capsule())
+    }
+
+    /// Открытый по умолчанию список: выбранные тематики сверху, всего не больше 10.
+    private var visibleTopics: [String] {
+        let selected = library.topics.filter { selectedTopics.contains($0) }
+        let others = library.topics.filter { !selectedTopics.contains($0) }
+        return Array((selected + others).prefix(maxVisibleTopics))
+    }
+
+    private func toggleTopic(_ topic: String) {
+        if selectedTopics.contains(topic) {
+            selectedTopics.remove(topic)
+        } else {
+            selectedTopics.insert(topic)
+        }
+    }
+
     // MARK: - Фильтрация
 
     private var filteredTopics: [String] {
         var topics = Array(Set(sourceWords.map { $0.topic }))
             .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
-        if let selectedTopic {
-            topics = topics.filter { $0 == selectedTopic }
+        if !selectedTopics.isEmpty {
+            topics = topics.filter { selectedTopics.contains($0) }
         }
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return topics }
@@ -311,6 +361,89 @@ extension StudyStatus {
         case .due: return Theme.warning
         case .reviewing: return Theme.primary
         case .learned: return Theme.success
+        }
+    }
+}
+
+/// Выпадающий список тематик для фильтра слов: поиск по подстроке, выбор нескольких,
+/// подтверждение кнопкой «Done».
+private struct TopicPickerView: View {
+    let topics: [String]
+    @Binding var selection: Set<String>
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var query = ""
+    @State private var draft: Set<String> = []
+
+    private var filtered: [String] {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return topics }
+        return topics.filter { $0.localizedCaseInsensitiveContains(text) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(L10n.t("words.topicSearchPrompt"), text: $query)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .brandRowBackground()
+                }
+                Section {
+                    if filtered.isEmpty {
+                        Text(L10n.t("words.noTopicsFound"))
+                            .foregroundStyle(Theme.textSecondary)
+                            .brandRowBackground()
+                    } else {
+                        ForEach(filtered, id: \.self) { topic in
+                            Button {
+                                toggle(topic)
+                            } label: {
+                                HStack {
+                                    Text(topic)
+                                        .foregroundStyle(Theme.textPrimary)
+                                    Spacer()
+                                    if draft.contains(topic) {
+                                        Image(systemName: "checkmark")
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(Theme.primaryMid)
+                                    }
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .brandRowBackground()
+                        }
+                    }
+                }
+            }
+            .brandFormBackground()
+            .tint(Theme.primary)
+            .navigationTitle(L10n.t("words.topicsPickerTitle"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.t("common.cancel")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.t("words.done")) {
+                        selection = draft
+                        dismiss()
+                    }
+                }
+            }
+            .onAppear {
+                draft = selection
+            }
+        }
+    }
+
+    private func toggle(_ topic: String) {
+        if draft.contains(topic) {
+            draft.remove(topic)
+        } else {
+            draft.insert(topic)
         }
     }
 }

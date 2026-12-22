@@ -1,131 +1,109 @@
 import Foundation
 
 /// Внешние подсказки для редактора слова:
-/// - автодополнение английских слов и фраз — Datamuse (`api.datamuse.com/sug`);
-/// - определение и пример — бесплатный словарь `dictionaryapi.dev`;
-/// - перевод на русский — Google Translate (публичный endpoint, без ключа).
+/// - определение — бесплатный словарь `dictionaryapi.dev`;
+/// - перевод на русский — Google Translate, а если он недоступен, запасной MyMemory.
 ///
 /// Все запросы идут по HTTPS без ключей и без сторонних библиотек.
-/// Любая сетевая ошибка — это просто отсутствие подсказок: ошибки не показываем.
+/// Любая сетевая ошибка — это просто отсутствие подсказки: ошибки не показываем.
 enum WordLookupService {
 
-    /// Вариант автодополнения английского слова.
-    struct Suggestion: Identifiable, Hashable {
-        let word: String
-
-        var id: String { word }
-    }
-
-    /// Предложение автозаполнения: что можно подставить в пустые поля редактора.
+    /// Что можно подставить в пустые поля редактора.
     struct LookupResult: Equatable {
         var definition: String = ""
-        var example: String = ""
         var translation: String = ""
-        var exampleTranslation: String = ""
 
         var isEmpty: Bool {
-            definition.isEmpty && example.isEmpty && translation.isEmpty && exampleTranslation.isEmpty
+            definition.isEmpty && translation.isEmpty
         }
     }
 
-    /// Полный набор подсказок для введённого слова: автодополнение + автозаполнение.
-    struct LookupResponse: Equatable {
-        var suggestions: [Suggestion] = []
-        var result = LookupResult()
-    }
-
-    /// Запускает все запросы параллельно и собирает ответ.
-    static func lookup(for text: String) async -> LookupResponse {
+    /// Запускает запросы параллельно: определение и перевод.
+    static func lookup(for text: String) async -> LookupResult {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard query.count >= 2 else { return LookupResponse() }
-        async let suggestions = suggest(prefix: query)
+        guard query.count >= 2 else { return LookupResult() }
         async let meaning = definition(for: query)
-        async let translation = translateToRussian(query)
-        let (foundSuggestions, foundMeaning, foundTranslation) = await (suggestions, meaning, translation)
-        var response = LookupResponse()
-        response.suggestions = foundSuggestions
-        response.result.definition = foundMeaning.definition
-        response.result.example = foundMeaning.example
-        response.result.translation = foundTranslation
-        if !foundMeaning.example.isEmpty {
-            response.result.exampleTranslation = await translateToRussian(foundMeaning.example)
-        }
-        return response
+        async let translated = translateToRussian(query)
+        var result = LookupResult()
+        result.definition = await meaning
+        result.translation = await translated
+        return result
     }
 
-    /// Автодополнение английских слов и фраз по началу ввода (до 8 вариантов).
-    static func suggest(prefix: String) async -> [Suggestion] {
-        let query = prefix.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard query.count >= 2 else { return [] }
-        var components = URLComponents(string: "https://api.datamuse.com/sug")
-        components?.queryItems = [
-            URLQueryItem(name: "s", value: query),
-            URLQueryItem(name: "max", value: "8"),
-        ]
-        guard let url = components?.url,
-              let data = await fetch(url),
-              let items = try? JSONDecoder().decode([DatamuseSuggestion].self, from: data) else {
-            return []
-        }
-        return items.map { Suggestion(word: $0.word) }
-    }
-
-    /// Определение на английском и пример употребления (dictionaryapi.dev).
-    static func definition(for word: String) async -> (definition: String, example: String) {
+    /// Определение на английском (dictionaryapi.dev). Пустая строка, если слова нет.
+    static func definition(for word: String) async -> String {
         let clean = word.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty,
               let encoded = clean.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
               let url = URL(string: "https://api.dictionaryapi.dev/api/v2/entries/en/\(encoded)"),
               let data = await fetch(url),
               let entries = try? JSONDecoder().decode([DictionaryEntry].self, from: data) else {
-            return ("", "")
+            return ""
         }
-        // Берём первое определение; пример ищем по всем значениям — в словаре он есть
-        // не у каждого определения.
-        var firstDefinition = ""
-        var firstExample = ""
         for entry in entries {
             for meaning in entry.meanings {
-                for item in meaning.definitions {
-                    if firstDefinition.isEmpty, !item.definition.isEmpty {
-                        firstDefinition = item.definition
-                    }
-                    if firstExample.isEmpty, let example = item.example, !example.isEmpty {
-                        firstExample = example
-                    }
-                    if !firstDefinition.isEmpty && !firstExample.isEmpty {
-                        return (firstDefinition, firstExample)
-                    }
+                for item in meaning.definitions where !item.definition.isEmpty {
+                    return item.definition
                 }
             }
         }
-        return (firstDefinition, firstExample)
+        return ""
     }
 
-    /// Перевод английского текста на русский через Google Translate.
-    /// Endpoint публичный и неофициальный: при недоступности вернётся пустая строка.
+    /// Перевод английского текста на русский: сначала Google Translate,
+    /// затем запасной сервер MyMemory.
     static func translateToRussian(_ text: String) async -> String {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return "" }
-        var components = URLComponents(string: "https://translate.googleapis.com/translate_a/single")
+        if let google = await googleTranslate(clean) { return google }
+        if let memory = await myMemoryTranslate(clean) { return memory }
+        return ""
+    }
+
+    // MARK: - Переводчики
+
+    /// Google Translate для словаря Chrome (`clients5.google.com`): отдаёт `["яблоко"]`.
+    /// Этот endpoint отвечает, даже когда `translate.googleapis.com` возвращает 429.
+    private static func googleTranslate(_ text: String) async -> String? {
+        var components = URLComponents(string: "https://clients5.google.com/translate_a/t")
         components?.queryItems = [
-            URLQueryItem(name: "client", value: "gtx"),
+            URLQueryItem(name: "client", value: "dict-chrome-ex"),
             URLQueryItem(name: "sl", value: "en"),
             URLQueryItem(name: "tl", value: "ru"),
-            URLQueryItem(name: "dt", value: "t"),
-            URLQueryItem(name: "q", value: clean),
+            URLQueryItem(name: "q", value: text),
         ]
         guard let url = components?.url,
               let data = await fetch(url),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [Any],
-              let chunks = json.first as? [Any] else {
-            return ""
+              let json = try? JSONSerialization.jsonObject(with: data) else { return nil }
+        let translated = strings(from: json).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+        return translated.isEmpty ? nil : translated
+    }
+
+    /// Запасной переводчик — MyMemory (`api.mymemory.translated.net`).
+    private static func myMemoryTranslate(_ text: String) async -> String? {
+        var components = URLComponents(string: "https://api.mymemory.translated.net/get")
+        components?.queryItems = [
+            URLQueryItem(name: "q", value: text),
+            URLQueryItem(name: "langpair", value: "en|ru"),
+        ]
+        guard let url = components?.url,
+              let data = await fetch(url),
+              let response = try? JSONDecoder().decode(MyMemoryResponse.self, from: data) else {
+            return nil
         }
-        let translated = chunks.compactMap { chunk -> String? in
-            guard let pair = chunk as? [Any], let piece = pair.first as? String else { return nil }
-            return piece
-        }
-        return translated.joined().trimmingCharacters(in: .whitespacesAndNewlines)
+        // При превышении лимита сервис присылает предупреждение вместо перевода.
+        let translated = response.responseData.translatedText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !translated.isEmpty,
+              !translated.uppercased().contains("MYMEMORY WARNING"),
+              !translated.uppercased().contains("QUERY LENGTH LIMIT") else { return nil }
+        return translated
+    }
+
+    /// Достаёт строки из ответа JSON любой вложенности (Google отдаёт строку или массив строк).
+    private static func strings(from value: Any) -> [String] {
+        if let text = value as? String { return [text] }
+        if let array = value as? [Any] { return array.flatMap { strings(from: $0) } }
+        return []
     }
 
     // MARK: - Сеть и разбор ответов
@@ -133,7 +111,7 @@ enum WordLookupService {
     /// GET-запрос с таймаутом; при любой ошибке возвращает nil.
     private static func fetch(_ url: URL) async -> Data? {
         var request = URLRequest(url: url)
-        request.timeoutInterval = 6
+        request.timeoutInterval = 5
         request.cachePolicy = .reloadIgnoringLocalCacheData
         guard let (data, response) = try? await URLSession.shared.data(for: request),
               let http = response as? HTTPURLResponse,
@@ -141,10 +119,6 @@ enum WordLookupService {
             return nil
         }
         return data
-    }
-
-    private struct DatamuseSuggestion: Decodable {
-        let word: String
     }
 
     private struct DictionaryEntry: Decodable {
@@ -156,7 +130,14 @@ enum WordLookupService {
 
         struct Definition: Decodable {
             let definition: String
-            let example: String?
         }
+    }
+
+    private struct MyMemoryResponse: Decodable {
+        struct ResponseData: Decodable {
+            let translatedText: String
+        }
+
+        let responseData: ResponseData
     }
 }

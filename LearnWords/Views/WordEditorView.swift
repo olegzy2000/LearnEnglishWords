@@ -11,21 +11,15 @@ struct WordEditorView: View {
     @State private var english = ""
     @State private var definition = ""
     @State private var translation = ""
-    @State private var example = ""
-    @State private var exampleTranslation = ""
 
     /// Английское слово, с которым форма открылась: для него подсказки не запрашиваем.
     @State private var initialEnglish = ""
-    /// Варианты автодополнения английского слова (Datamuse).
-    @State private var suggestions: [WordLookupService.Suggestion] = []
     /// Вариант автозаполнения: перевод (Google Translate) и определение (dictionaryapi.dev).
     @State private var lookup: WordLookupService.LookupResult?
     /// Текущая задача поиска подсказок — отменяется при новом вводе.
     @State private var lookupTask: Task<Void, Never>?
     /// Найденный дубль: показываем алерт и не сохраняем слово.
     @State private var duplicateWord: Word?
-
-    @FocusState private var isEnglishFocused: Bool
 
     private var isEditing: Bool { word != nil }
 
@@ -41,13 +35,19 @@ struct WordEditorView: View {
         library.existingWord(english: english, excluding: word?.id)
     }
 
+    /// Существующие тематики, подходящие под введённый текст (по подстроке).
+    private var topicSuggestions: [String] {
+        let query = topic.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return library.topics }
+        return library.topics.filter { $0.localizedCaseInsensitiveContains(query) }
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 topicSection
                 wordSection
                 autofillSection
-                exampleSection
             }
             .brandFormBackground()
             .tint(Theme.primary)
@@ -67,7 +67,6 @@ struct WordEditorView: View {
                 // Для слова, с которым форма открылась, подсказки не запрашиваем.
                 if newValue.trimmingCharacters(in: .whitespacesAndNewlines) == initialEnglish {
                     lookupTask?.cancel()
-                    suggestions = []
                     lookup = nil
                     return
                 }
@@ -94,68 +93,23 @@ struct WordEditorView: View {
             TextField(L10n.t("editor.topicPlaceholder"), text: $topic)
                 .textInputAutocapitalization(.sentences)
                 .brandRowBackground()
-            if !library.topics.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(library.topics, id: \.self) { item in
-                            Button {
-                                topic = item
-                            } label: {
-                                ChipLabel(title: item, isOn: topic == item)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.vertical, 2)
-                }
-                .brandRowBackground()
+            if !topicSuggestions.isEmpty {
+                topicSuggestionsRow
             }
         } header: {
             Text(L10n.t("editor.topicHeader"))
-        } footer: {
-            Text(L10n.f("editor.topicFooter", L10n.defaultTopic))
         }
     }
 
-    private var wordSection: some View {
-        Section {
-            TextField(L10n.t("editor.englishPlaceholder"), text: $english)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .font(.system(.body, design: .rounded).weight(.semibold))
-                .focused($isEnglishFocused)
-                .brandRowBackground()
-            if let duplicate = duplicateCandidate {
-                Label(L10n.f("editor.duplicateHint", duplicate.topic), systemImage: "exclamationmark.triangle")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.warning)
-                    .brandRowBackground()
-            }
-            if isEnglishFocused && !suggestions.isEmpty {
-                suggestionsRow
-            }
-            TextField(L10n.t("editor.definitionPlaceholder"), text: $definition, axis: .vertical)
-                .lineLimit(2...4)
-                .textInputAutocapitalization(.sentences)
-                .brandRowBackground()
-            TextField(L10n.t("editor.translationPlaceholder"), text: $translation)
-                .brandRowBackground()
-        } header: {
-            Text(L10n.t("editor.wordHeader"))
-        } footer: {
-            Text(L10n.t("editor.wordFooter"))
-        }
-    }
-
-    /// Чипы автодополнения под полем английского слова.
-    private var suggestionsRow: some View {
+    /// Подсказки из уже существующих тематик (совпадение по подстроке).
+    private var topicSuggestionsRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(suggestions) { suggestion in
+                ForEach(topicSuggestions, id: \.self) { item in
                     Button {
-                        applySuggestion(suggestion)
+                        topic = item
                     } label: {
-                        ChipLabel(title: suggestion.word, isOn: false)
+                        ChipLabel(title: item, isOn: topic == item)
                     }
                     .buttonStyle(.plain)
                 }
@@ -165,12 +119,36 @@ struct WordEditorView: View {
         .brandRowBackground()
     }
 
+    private var wordSection: some View {
+        Section {
+            TextField(L10n.t("editor.englishPlaceholder"), text: $english)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .font(.system(.body, design: .rounded).weight(.semibold))
+                .brandRowBackground()
+            if let duplicate = duplicateCandidate {
+                Label(L10n.f("editor.duplicateHint", duplicate.topic), systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.warning)
+                    .brandRowBackground()
+            }
+            TextField(L10n.t("editor.definitionPlaceholder"), text: $definition, axis: .vertical)
+                .lineLimit(2...4)
+                .textInputAutocapitalization(.sentences)
+                .brandRowBackground()
+            TextField(L10n.t("editor.translationPlaceholder"), text: $translation)
+                .brandRowBackground()
+        } header: {
+            Text(L10n.t("editor.wordHeader"))
+        }
+    }
+
     // MARK: - Автозаполнение из внешних сервисов
 
     /// Предложение автозаполнения для одного пустого поля.
     private struct AutofillOffer: Identifiable {
         enum Target: Hashable {
-            case definition, translation, example, exampleTranslation
+            case definition, translation
         }
 
         let target: Target
@@ -180,7 +158,7 @@ struct WordEditorView: View {
         var id: Target { target }
     }
 
-    /// Что можно подставить в пустые поля: определение и пример (dictionaryapi.dev)
+    /// Что можно подставить в пустые поля: определение (dictionaryapi.dev)
     /// и перевод (Google Translate). Заполненные пользователем поля не трогаем.
     private var autofillOffers: [AutofillOffer] {
         guard let lookup else { return [] }
@@ -194,17 +172,6 @@ struct WordEditorView: View {
             offers.append(AutofillOffer(target: .translation,
                                         title: L10n.t("editor.fieldTranslation"),
                                         value: lookup.translation))
-        }
-        if !lookup.example.isEmpty, example.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            offers.append(AutofillOffer(target: .example,
-                                        title: L10n.t("editor.fieldExample"),
-                                        value: lookup.example))
-        }
-        if !lookup.exampleTranslation.isEmpty,
-           exampleTranslation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            offers.append(AutofillOffer(target: .exampleTranslation,
-                                        title: L10n.t("editor.fieldExampleTranslation"),
-                                        value: lookup.exampleTranslation))
         }
         return offers
     }
@@ -235,8 +202,6 @@ struct WordEditorView: View {
                 }
             } header: {
                 Text(L10n.t("editor.autofillHeader"))
-            } footer: {
-                Text(L10n.t("editor.autofillFooter"))
             }
         }
     }
@@ -245,20 +210,6 @@ struct WordEditorView: View {
         switch offer.target {
         case .definition: definition = offer.value
         case .translation: translation = offer.value
-        case .example: example = offer.value
-        case .exampleTranslation: exampleTranslation = offer.value
-        }
-    }
-
-    private var exampleSection: some View {
-        Section(L10n.t("editor.exampleHeader")) {
-            TextField(L10n.t("editor.examplePlaceholder"), text: $example, axis: .vertical)
-                .lineLimit(1...3)
-                .textInputAutocapitalization(.sentences)
-                .brandRowBackground()
-            TextField(L10n.t("editor.exampleTranslationPlaceholder"), text: $exampleTranslation, axis: .vertical)
-                .lineLimit(1...3)
-                .brandRowBackground()
         }
     }
 
@@ -270,8 +221,6 @@ struct WordEditorView: View {
         english = word.english
         definition = word.definition
         translation = word.translation
-        example = word.example
-        exampleTranslation = word.exampleTranslation
         initialEnglish = word.english
     }
 
@@ -279,23 +228,15 @@ struct WordEditorView: View {
     private func scheduleLookup(for text: String) {
         lookupTask?.cancel()
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        suggestions = []
         lookup = nil
         guard query.count >= 2 else { return }
         lookupTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 350_000_000)
             guard !Task.isCancelled else { return }
-            let response = await WordLookupService.lookup(for: query)
+            let result = await WordLookupService.lookup(for: query)
             guard !Task.isCancelled else { return }
-            suggestions = response.suggestions.filter { $0.word.caseInsensitiveCompare(query) != .orderedSame }
-            lookup = response.result.isEmpty ? nil : response.result
+            lookup = result.isEmpty ? nil : result
         }
-    }
-
-    /// Тап по подсказке: подставляем слово — дальше подтянутся определение и перевод.
-    private func applySuggestion(_ suggestion: WordLookupService.Suggestion) {
-        suggestions = []
-        english = suggestion.word
     }
 
     private func save() {
@@ -307,14 +248,12 @@ struct WordEditorView: View {
         }
         let cleanTopic = topic.trimmingCharacters(in: .whitespacesAndNewlines)
         let finalTopic = cleanTopic.isEmpty ? L10n.defaultTopic : cleanTopic
-        // Сохраняем прогресс изучения и избранное при редактировании.
+        // При редактировании сохраняем прогресс изучения, избранное и примеры.
         var newWord = word ?? Word()
         newWord.topic = finalTopic
         newWord.english = cleanEnglish
         newWord.definition = definition.trimmingCharacters(in: .whitespacesAndNewlines)
         newWord.translation = translation.trimmingCharacters(in: .whitespacesAndNewlines)
-        newWord.example = example.trimmingCharacters(in: .whitespacesAndNewlines)
-        newWord.exampleTranslation = exampleTranslation.trimmingCharacters(in: .whitespacesAndNewlines)
         if isEditing {
             library.updateWord(newWord)
         } else {
